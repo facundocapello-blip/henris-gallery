@@ -1,207 +1,95 @@
-import {
-  Artwork,
-  FRAME_OPTIONS,
-  FrameOptionId,
-  SizeVariant,
-  calculateWallFootprint,
-  formatArs,
-  formatCm,
-} from '../data/artworks';
-import { LightDirection } from '../components/FramedArtworkPreview';
+import { FrameId, Product, Size, dimensions, findFrame, money, photoSrc, priceOf } from '../data/catalog';
 
-function loadImage(src: string): Promise<HTMLImageElement> {
-  return new Promise((resolve, reject) => {
+/** Medidas del cuadro en cm, compartidas entre la pantalla y la imagen exportada. */
+export const MOULDING_CM = 1.8;
+export const MAT_CM = 6;
+
+export function pieceLayout(product: Product, size: Size, frame: FrameId) {
+  const { w, h } = dimensions(product, size);
+  const framed = frame !== 'lamina';
+  const border = framed ? MOULDING_CM : 0;
+  const mat = framed && size.mat ? MAT_CM : 0;
+  return { w, h, border, mat, photoW: w - (border + mat) * 2, photoH: h - (border + mat) * 2 };
+}
+
+const loadImage = (src: string) =>
+  new Promise<HTMLImageElement>((resolve, reject) => {
     const img = new Image();
-    img.crossOrigin = 'anonymous';
+    if (!src.startsWith('blob:')) img.crossOrigin = 'anonymous';
     img.onload = () => resolve(img);
     img.onerror = () => reject(new Error(`No se pudo cargar ${src}`));
     img.src = src;
   });
+
+interface MontageParams {
+  room: string;
+  product: Product;
+  size: Size;
+  frame: FrameId;
+  wallCm: number;
+  /** Centro del cuadro, en porcentaje de la foto. */
+  x: number;
+  y: number;
 }
 
-function drawCoverImage(
-  ctx: CanvasRenderingContext2D,
-  img: HTMLImageElement,
-  dx: number,
-  dy: number,
-  dw: number,
-  dh: number
-) {
-  const ir = img.naturalWidth / img.naturalHeight;
-  const dr = dw / dh;
-  let sx = 0;
-  let sy = 0;
-  let sw = img.naturalWidth;
-  let sh = img.naturalHeight;
-
-  if (ir > dr) {
-    sw = img.naturalHeight * dr;
-    sx = (img.naturalWidth - sw) / 2;
-  } else {
-    sh = img.naturalWidth / dr;
-    sy = (img.naturalHeight - sh) / 2;
-  }
-  ctx.drawImage(img, sx, sy, sw, sh, dx, dy, dw, dh);
-}
-
-export interface WallExportParams {
-  roomSrc: string;
-  artwork: Artwork;
-  size: SizeVariant;
-  frameId: FrameOptionId;
-  passepartoutCm: number;
-  wallWidthCm: number;
-  posXPct: number;
-  posYPct: number;
-  lightDirection: LightDirection;
-  ambientBrightness: number;
-  priceArs: number;
-}
-
-export async function renderWallMontageJpeg(
-  params: WallExportParams
-): Promise<{ blob: Blob; filename: string }> {
-  const roomImg = await loadImage(params.roomSrc);
-  const plateImgs = await Promise.all(
-    Array.from({ length: params.size.panels }, (_, idx) =>
-      loadImage(params.artwork.images.plates[idx] ?? params.artwork.images.plates[0])
-    )
-  );
-
-  const maxOutWidth = 1600;
-  const scaleOut = Math.min(1, maxOutWidth / Math.max(1, roomImg.naturalWidth));
-  const photoW = Math.round(roomImg.naturalWidth * scaleOut);
-  const photoH = Math.round(roomImg.naturalHeight * scaleOut);
-  const footerH = Math.max(64, Math.round(photoW * 0.052));
-
+/** Arma un JPG con la pared y el cuadro a escala. Necesita que las fotos se sirvan desde el mismo sitio. */
+export async function renderMontage({ room, product, size, frame, wallCm, x, y }: MontageParams): Promise<Blob> {
+  const [wall, photo] = await Promise.all([loadImage(room), loadImage(photoSrc(product, 768))]);
+  const scale = Math.min(1, 1600 / wall.naturalWidth);
+  const W = Math.round(wall.naturalWidth * scale);
+  const H = Math.round(wall.naturalHeight * scale);
+  const foot = Math.max(56, Math.round(W * 0.05));
   const canvas = document.createElement('canvas');
-  canvas.width = photoW;
-  canvas.height = photoH + footerH;
+  canvas.width = W;
+  canvas.height = H + foot;
   const ctx = canvas.getContext('2d');
-  if (!ctx) throw new Error('Canvas 2D no disponible');
+  if (!ctx) throw new Error('Canvas no disponible');
+  ctx.drawImage(wall, 0, 0, W, H);
 
-  // 1. Foto de pared de fondo
-  ctx.fillStyle = '#ECE8E1';
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
-  ctx.drawImage(roomImg, 0, 0, photoW, photoH);
+  const k = W / wallCm;
+  const p = pieceLayout(product, size, frame);
+  const left = (x / 100) * W - (p.w * k) / 2;
+  const top = (y / 100) * H - (p.h * k) / 2;
+  ctx.save();
+  ctx.shadowColor = 'rgba(20,18,15,.36)';
+  ctx.shadowBlur = 3.8 * k;
+  ctx.shadowOffsetX = 1.6 * k;
+  ctx.shadowOffsetY = 2.2 * k;
+  ctx.fillStyle = findFrame(frame)?.color ?? '#ffffff';
+  ctx.fillRect(left, top, p.w * k, p.h * k);
+  ctx.restore();
+  const b = p.border * k;
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(left + b, top + b, p.w * k - b * 2, p.h * k - b * 2);
 
-  // 2. Geometría exacta en px sobre el canvas
-  const fp = calculateWallFootprint(params.size);
-  const pxPerCm = photoW / params.wallWidthCm;
-  const unitW = fp.unitExtWidthCm * pxPerCm;
-  const unitH = fp.unitExtHeightCm * pxPerCm;
-  const gapPx = params.size.panels > 1 ? params.size.gapCm * pxPerCm : 0;
-  const totalW = unitW * params.size.panels + gapPx * (params.size.panels - 1);
-  const mouldingPx = Math.max(3, 1.8 * pxPerCm);
-  const matPx = params.passepartoutCm <= 0 ? 0 : params.passepartoutCm * pxPerCm;
-
-  const centerX = (params.posXPct / 100) * photoW;
-  const centerY = (params.posYPct / 100) * photoH;
-  const startX = centerX - totalW / 2;
-  const startY = centerY - unitH / 2;
-
-  const frameObj =
-    FRAME_OPTIONS.find((f) => f.id === params.frameId) ?? FRAME_OPTIONS[0];
-
-  const shadowDist = Math.max(5, 2.5 * pxPerCm);
-  const shadowBlur = Math.max(8, 3.8 * pxPerCm);
-  const sxOff =
-    params.lightDirection === 'left'
-      ? shadowDist
-      : params.lightDirection === 'right'
-      ? -shadowDist
-      : 0;
-  const syOff =
-    params.lightDirection === 'none'
-      ? 0
-      : params.lightDirection === 'top'
-      ? shadowDist
-      : shadowDist * 0.72;
-
-  // 3. Dibujar cada cuadro enmarcado
-  for (let i = 0; i < params.size.panels; i++) {
-    const x = startX + i * (unitW + gapPx);
-    const y = startY;
-
-    // Sombra física de caja 3 cm
-    ctx.save();
-    if (params.lightDirection !== 'none') {
-      ctx.shadowColor = 'rgba(20, 18, 15, 0.36)';
-      ctx.shadowBlur = shadowBlur;
-      ctx.shadowOffsetX = sxOff;
-      ctx.shadowOffsetY = syOff;
-    }
-    ctx.fillStyle = frameObj.swatchHex;
-    ctx.fillRect(x, y, unitW, unitH);
-    ctx.restore();
-
-    // Borde sutil interior del perfil de madera + luz ambiental
-    ctx.save();
-    if (params.ambientBrightness !== 1) {
-      ctx.filter = `brightness(${params.ambientBrightness.toFixed(2)})`;
-    }
-    ctx.strokeStyle = frameObj.woodGrainHex;
-    ctx.lineWidth = Math.max(1, mouldingPx * 0.22);
-    ctx.strokeRect(x + 0.5, y + 0.5, unitW - 1, unitH - 1);
-
-    // Passepartout algodón
-    const innerX = x + mouldingPx;
-    const innerY = y + mouldingPx;
-    const innerW = Math.max(4, unitW - mouldingPx * 2);
-    const innerH = Math.max(4, unitH - mouldingPx * 2);
-    ctx.fillStyle = '#F9F7F2';
-    ctx.fillRect(innerX, innerY, innerW, innerH);
-
-    // Fotografía
-    const artX = innerX + matPx;
-    const artY = innerY + matPx;
-    const artW = Math.max(4, innerW - matPx * 2);
-    const artH = Math.max(4, innerH - matPx * 2);
-    drawCoverImage(ctx, plateImgs[i], artX, artY, artW, artH);
-
-    // Corte biselado del passepartout
-    ctx.strokeStyle = 'rgba(22, 22, 20, 0.16)';
-    ctx.lineWidth = 1;
-    ctx.strokeRect(artX, artY, artW, artH);
-    ctx.restore();
+  const unit = photo.naturalWidth / 300;
+  const [l, t, r, bottom] = product.box;
+  let sw = (r - l - 8) * unit;
+  let sh = (bottom - t - 8) * unit;
+  let sx = (l + 2) * unit;
+  let sy = (t + 2) * unit;
+  const ratio = p.photoW / p.photoH;
+  if (sw / sh > ratio) {
+    sx += (sw - sh * ratio) / 2;
+    sw = sh * ratio;
+  } else {
+    sy += (sh - sw / ratio) / 2;
+    sh = sw / ratio;
   }
+  const inset = (p.border + p.mat) * k;
+  ctx.drawImage(photo, sx, sy, sw, sh, left + inset, top + inset, p.photoW * k, p.photoH * k);
 
-  // 4. Banda técnica inferior de galería (ideal para WhatsApp y arquitectos)
-  ctx.fillStyle = '#161614';
-  ctx.fillRect(0, photoH, photoW, footerH);
-
-  const padX = Math.round(photoW * 0.03);
-  const baseFont = Math.max(13, Math.round(footerH * 0.27));
+  await document.fonts.load('640 20px Archivo');
+  ctx.fillStyle = '#75563b';
+  ctx.fillRect(0, H, W, foot);
+  ctx.fillStyle = '#ffffff';
   ctx.textBaseline = 'middle';
-  ctx.fillStyle = '#F6F4F0';
-  ctx.font = `500 ${baseFont}px Georgia, serif`;
-  ctx.textAlign = 'left';
-  ctx.fillText(
-    `HENRIS GALLERY  ·  ${params.artwork.title}`,
-    padX,
-    photoH + footerH / 2
-  );
-
-  ctx.fillStyle = '#CECAC2';
-  ctx.font = `400 ${Math.max(11, Math.round(baseFont * 0.82))}px monospace`;
+  ctx.font = `640 ${Math.round(foot * 0.34)}px Archivo, sans-serif`;
+  ctx.fillText(`Henris Gallery: ${product.title}`, W * 0.025, H + foot / 2, W * 0.5);
   ctx.textAlign = 'right';
-  const rightSpec = `${params.size.label} (${formatCm(
-    fp.totalSpanWidthCm
-  )}×${formatCm(fp.unitExtHeightCm)} cm ext.) · ${
-    frameObj.shortLabel
-  } · ${formatArs(params.priceArs)}`;
-  ctx.fillText(rightSpec, photoW - padX, photoH + footerH / 2);
+  ctx.fillText(`${size.label} cm, ${money(priceOf(size, frame))}`, W * 0.975, H + foot / 2, W * 0.42);
 
-  const blob = await new Promise<Blob>((resolve, reject) => {
-    canvas.toBlob(
-      (b) => (b ? resolve(b) : reject(new Error('No se pudo exportar JPG'))),
-      'image/jpeg',
-      0.92
-    );
-  });
-
-  return {
-    blob,
-    filename: `henris-montaje-${params.artwork.id}.jpg`,
-  };
+  return new Promise((resolve, reject) =>
+    canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('No se pudo exportar'))), 'image/jpeg', 0.92),
+  );
 }

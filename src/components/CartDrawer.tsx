@@ -1,352 +1,153 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
-  ARTWORKS,
-  FrameOptionId,
-  GALLERY_ADDRESS,
-  PRODUCTION_LEAD_TIME,
-  buildWhatsAppUrl,
-  calculateWallFootprint,
-  formatArs,
-} from '../data/artworks';
-import { FramedArtworkPreview } from './FramedArtworkPreview';
+  CASH_DISCOUNT,
+  FrameId,
+  INSTALLMENTS,
+  findFrame,
+  findProduct,
+  findSize,
+  money,
+  priceOf,
+  whatsappUrl,
+} from '../data/catalog';
 import { trackEvent } from '../lib/tracking';
+import { Framed } from './Photo';
 
-export interface CartEntry {
-  key: string;
-  title: string;
-  code: string;
-  specSummary: string;
-  unitPriceArs: number;
-  quantity: number;
-  artworkConfig?: {
-    artworkId: string;
-    sizeId: string;
-    frameId: FrameOptionId;
-    passepartoutCm?: number;
-  };
-  customPreview?: {
-    widthCm: number;
-    heightCm: number;
-    outerWidthCm: number;
-    outerHeightCm: number;
-    woodHex: string;
-  };
+export interface CartItem {
+  id: string;
+  size: string;
+  frame: FrameId;
+  qty: number;
 }
 
-interface CartDrawerProps {
-  isOpen: boolean;
-  items: CartEntry[];
+interface Props {
+  open: boolean;
+  items: CartItem[];
   onClose: () => void;
-  onUpdateQty: (key: string, delta: number) => void;
-  onRemoveItem: (key: string) => void;
-  onRestoreItem: (entry: CartEntry) => void;
+  onQty: (index: number, qty: number) => void;
 }
 
-const DELIVERY_OPTIONS = [
-  'Envío rígido a Buenos Aires (CABA / GBA)',
-  'Envío rígido asegurado al resto del país',
-  `Retiro en taller (${GALLERY_ADDRESS})`,
-];
-
-export const CartDrawer: React.FC<CartDrawerProps> = ({
-  isOpen,
-  items,
-  onClose,
-  onUpdateQty,
-  onRemoveItem,
-  onRestoreItem,
-}) => {
-  const [deliveryIdx, setDeliveryIdx] = useState<number>(0);
-  const [lastRemoved, setLastRemoved] = useState<CartEntry | null>(null);
-  const dialogRef = useRef<HTMLDialogElement | null>(null);
+export const CartDrawer: React.FC<Props> = ({ open, items, onClose, onQty }) => {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [delivery, setDelivery] = useState<'retiro' | 'envio'>('envio');
+  const [payment, setPayment] = useState<'cuotas' | 'efectivo'>('cuotas');
 
   useEffect(() => {
-    const dialog = dialogRef.current;
-    if (!isOpen || !dialog) return;
-    setLastRemoved(null);
-    if (!dialog.open) {
-      dialog.showModal();
-    }
-    const closeBtn = dialog.querySelector<HTMLElement>('.modal-close-btn');
-    closeBtn?.focus();
+    const d = dialog.current;
+    if (!d) return;
+    if (open && !d.open) d.showModal();
+    if (!open && d.open) d.close();
+  }, [open]);
 
-    return () => {
-      if (dialog.open) {
-        dialog.close();
-      }
-    };
-  }, [isOpen]);
+  const rows = items.flatMap((item, index) => {
+    const product = findProduct(item.id);
+    const size = findSize(item.size);
+    const frame = findFrame(item.frame);
+    return product && size && frame ? [{ item, index, product, size, frame, total: item.qty * priceOf(size, frame.id) }] : [];
+  });
+  const list = rows.reduce((sum, r) => sum + r.total, 0);
+  const total = payment === 'efectivo' ? list * (1 - CASH_DISCOUNT) : list;
 
-  const handleDialogKeyDown = (e: React.KeyboardEvent<HTMLDialogElement>) => {
-    if (e.key !== 'Tab' || !dialogRef.current) return;
-    const focusables = Array.from(
-      dialogRef.current.querySelectorAll<HTMLElement>(
-        'button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), [tabindex="0"]'
-      )
-    );
-    if (focusables.length === 0) return;
-    const first = focusables[0];
-    const last = focusables[focusables.length - 1];
-    if (e.shiftKey && document.activeElement === first) {
-      e.preventDefault();
-      last.focus();
-    } else if (!e.shiftKey && document.activeElement === last) {
-      e.preventDefault();
-      first.focus();
-    }
-  };
-
-  if (!isOpen) return null;
-
-  const subtotalArs = items.reduce(
-    (acc, item) => acc + item.unitPriceArs * item.quantity,
-    0
-  );
-  const isShipping = deliveryIdx !== 2;
-
-  const checkoutMessage = [
-    'Hola Henris Gallery, quiero confirmar el siguiente pedido:',
-    '',
-    ...items.map(
-      (item, idx) =>
-        `${idx + 1}. ${item.quantity} × ${item.title} — ${item.specSummary} — ${formatArs(
-          item.unitPriceArs * item.quantity
-        )}`
-    ),
-    '',
-    `• Subtotal obras/enmarcado: ${formatArs(subtotalArs)}`,
-    `• Entrega: ${DELIVERY_OPTIONS[deliveryIdx]}`,
-    `• Plazo estimado: ${PRODUCTION_LEAD_TIME}`,
-    'Quedo atento para confirmar disponibilidad, medios de pago y coordinación de entrega.',
+  const message = [
+    'Hola Henris, quiero hacer este pedido:',
+    ...rows.map((r) => `- ${r.item.qty} × ${r.product.title}, ${r.size.label} cm, ${r.frame.label.toLowerCase()}: ${money(r.total)}`),
+    `Pago: ${payment === 'efectivo' ? 'efectivo, con 15% de descuento' : `${INSTALLMENTS} cuotas sin interés`}`,
+    `Entrega: ${delivery === 'retiro' ? 'retiro en Juncal 774' : 'envío a domicilio, a cotizar'}`,
+    `Total sin envío: ${money(total)}`,
   ].join('\n');
 
-  const renderThumbnail = (item: CartEntry) => {
-    if (item.artworkConfig) {
-      const art = ARTWORKS.find((a) => a.id === item.artworkConfig?.artworkId);
-      const sz = art?.sizes.find((s) => s.id === item.artworkConfig?.sizeId);
-      if (art && sz) {
-        const fp = calculateWallFootprint(sz);
-        const maxCm = Math.max(fp.totalSpanWidthCm, fp.unitExtHeightCm);
-        const pxPerCm = Math.min(0.8, Math.max(0.32, 64 / maxCm));
-        return (
-          <FramedArtworkPreview
-            artwork={art}
-            size={sz}
-            frameId={item.artworkConfig.frameId}
-            passepartoutOverrideCm={item.artworkConfig.passepartoutCm}
-            pxPerCm={pxPerCm}
-          />
-        );
-      }
-    }
-
-    if (item.customPreview) {
-      const maxOuter = Math.max(
-        item.customPreview.outerWidthCm,
-        item.customPreview.outerHeightCm
-      );
-      const sc = 62 / maxOuter;
-      const ow = item.customPreview.outerWidthCm * sc;
-      const oh = item.customPreview.outerHeightCm * sc;
-      const iw = item.customPreview.widthCm * sc;
-      const ih = item.customPreview.heightCm * sc;
-      return (
-        <svg viewBox="0 0 76 92" width="66" height="80" aria-hidden="true">
-          <rect
-            x={38 - ow / 2}
-            y={46 - oh / 2}
-            width={ow}
-            height={oh}
-            fill="#F9F7F2"
-            stroke={item.customPreview.woodHex}
-            strokeWidth="4"
-          />
-          <rect
-            x={38 - iw / 2}
-            y={46 - ih / 2}
-            width={iw}
-            height={ih}
-            fill="#DAD4C8"
-            stroke="#9B9488"
-            strokeWidth="0.8"
-          />
-        </svg>
-      );
-    }
-
-    return null;
-  };
+  const choice = <T extends string>(name: string, value: T, current: T, set: (v: T) => void, label: string) => (
+    <label className="radio">
+      <input type="radio" name={name} checked={current === value} onChange={() => set(value)} />
+      {label}
+    </label>
+  );
 
   return (
     <dialog
-      ref={dialogRef}
-      className="native-dialog cart-dialog"
-      aria-labelledby="cart-drawer-title"
-      onKeyDown={handleDialogKeyDown}
-      onCancel={(e) => {
-        e.preventDefault();
-        onClose();
-      }}
-      onClick={(e) => {
-        if (e.target === dialogRef.current) onClose();
-      }}
+      ref={dialog}
+      className="drawer"
+      aria-labelledby="cart-title"
+      onClose={onClose}
+      onClick={(e) => e.target === dialog.current && onClose()}
     >
-      <div className="cart-wrap">
-        <div className="dialog-head">
-          <h2 id="cart-drawer-title" style={{ fontSize: '30px' }}>
-            Carrito
-          </h2>
-          <button
-            type="button"
-            className="icon-btn modal-close-btn"
-            aria-label="Cerrar carrito"
-            onClick={onClose}
-          >
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden="true">
-              <path d="m4 4 16 16M4 20 20 4" />
+      <div className="drawer-body">
+        <header>
+          <h2 id="cart-title">Tu carrito</h2>
+          <button type="button" className="close" onClick={onClose} aria-label="Cerrar carrito">
+            <svg className="icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M5 5l14 14M19 5L5 19" />
             </svg>
           </button>
-        </div>
-
-        <div className="cart-items-scroll">
-          {lastRemoved && (
-            <div className="cart-undo-bar" role="status" aria-live="polite">
-              <span>Se quitó «{lastRemoved.title}».</span>
-              <button
-                type="button"
-                className="text-link"
-                style={{ minHeight: '44px' }}
-                onClick={() => {
-                  onRestoreItem(lastRemoved);
-                  setLastRemoved(null);
-                }}
-              >
-                Deshacer
-              </button>
-            </div>
-          )}
-
-          {items.length === 0 ? (
-            <div style={{ padding: '48px 0' }}>
-              <h3 style={{ fontSize: '28px', marginBottom: '12px' }}>
-                Tu carrito está vacío.
-              </h3>
-              <p className="body-copy">
-                Elegí una obra de la colección para configurar su medida, madera
-                y proporción sobre tu ambiente.
-              </p>
-            </div>
-          ) : (
-            items.map((item) => (
-              <article key={item.key} className="cart-item-row">
-                <div className="cart-thumb-box">{renderThumbnail(item)}</div>
-                <div>
-                  <h3 className="cart-item-title">{item.title}</h3>
-                  <p className="spec-mono">{item.specSummary}</p>
-                  <p className="cart-item-price">
-                    {formatArs(item.unitPriceArs * item.quantity)}
-                  </p>
-                  <div className="cart-item-controls">
-                    <div className="qty-stepper">
-                      <button
-                        type="button"
-                        disabled={item.quantity <= 1}
-                        aria-label={`Restar una unidad de ${item.title}`}
-                        onClick={() => onUpdateQty(item.key, -1)}
-                      >
-                        −
-                      </button>
-                      <span>{item.quantity}</span>
-                      <button
-                        type="button"
-                        disabled={item.quantity >= 99}
-                        aria-label={`Sumar una unidad de ${item.title}`}
-                        onClick={() => onUpdateQty(item.key, 1)}
-                      >
-                        +
-                      </button>
-                    </div>
-                    <button
-                      type="button"
-                      className="text-link"
-                      aria-label={`Quitar ${item.title}`}
-                      onClick={() => {
-                        setLastRemoved(item);
-                        onRemoveItem(item.key);
-                      }}
-                    >
-                      Quitar
+        </header>
+        <div className="drawer-items">
+          {rows.length === 0 && <p className="muted">Todavía no agregaste ningún cuadro.</p>}
+          {rows.map(({ item, index, product, size, frame, total: rowTotal }) => (
+            <div className="line" key={`${item.id}-${item.size}-${item.frame}`}>
+              <span className="tile">
+                <Framed product={product} frame={frame.id} size={size} alt="" />
+              </span>
+              <div>
+                <h3>{product.title}</h3>
+                <p className="muted">
+                  {size.label} cm, {frame.label.toLowerCase()}
+                </p>
+                <div className="line-foot">
+                  <span className="qty">
+                    <button type="button" onClick={() => onQty(index, item.qty - 1)} aria-label={`Quitar un ${product.title}`}>
+                      −
                     </button>
-                  </div>
+                    <span>{item.qty}</span>
+                    <button type="button" onClick={() => onQty(index, item.qty + 1)} aria-label={`Sumar un ${product.title}`}>
+                      +
+                    </button>
+                  </span>
+                  <b>{money(rowTotal)}</b>
                 </div>
-              </article>
-            ))
+              </div>
+            </div>
+          ))}
+          {rows.length > 0 && (
+            <div className="choices">
+              <fieldset>
+                <legend>Entrega</legend>
+                {choice('entrega', 'envio', delivery, setDelivery, 'Envío a domicilio')}
+                {choice('entrega', 'retiro', delivery, setDelivery, 'Retiro en Juncal 774')}
+              </fieldset>
+              <fieldset>
+                <legend>Pago</legend>
+                {choice('pago', 'cuotas', payment, setPayment, '3 cuotas sin interés')}
+                {choice('pago', 'efectivo', payment, setPayment, 'Efectivo, 15% menos')}
+              </fieldset>
+            </div>
           )}
         </div>
-
-        <div className="cart-footer">
-          {items.length > 0 && (
+        <footer>
+          {rows.length > 0 && (
             <>
-              <label>
-                <span className="field-label">Modalidad de entrega</span>
-                <select
-                  className="select-field"
-                  value={deliveryIdx}
-                  onChange={(e) => setDeliveryIdx(Number(e.target.value))}
-                >
-                  {DELIVERY_OPTIONS.map((opt, idx) => (
-                    <option key={opt} value={idx}>
-                      {opt}
-                    </option>
-                  ))}
-                </select>
-              </label>
-
-              <p className="spec-mono">
-                {isShipping
-                  ? 'Embalaje rígido a medida. El traslado se cotiza según código postal.'
-                  : 'Sin cargo. Coordinamos horario de retiro por WhatsApp.'}
-              </p>
-
-              <div className="cart-total-row">
-                <span className="eyebrow">Subtotal</span>
-                <span aria-live="polite">{formatArs(subtotalArs)}</span>
+              <div className="total">
+                <span>Total</span>
+                <b>{money(total)}</b>
               </div>
-
+              <p className="muted">
+                {payment === 'cuotas' && `${INSTALLMENTS} cuotas de ${money(total / INSTALLMENTS)}. `}
+                {delivery === 'envio' && 'El envío se paga aparte.'}
+              </p>
               <a
-                href={buildWhatsAppUrl(checkoutMessage)}
+                className="btn btn-wide"
+                href={whatsappUrl(message)}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="btn-primary"
-                onClick={() =>
-                  trackEvent('ContactWhatsApp', {
-                    source: 'cart_checkout',
-                    value: subtotalArs,
-                    items: items.length,
-                  })
-                }
+                onClick={() => trackEvent('ContactWhatsApp', { source: 'carrito', value: total })}
               >
-                <span>Finalizar pedido por WhatsApp</span>
-                <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden="true">
-                  <path d="M3 17 17 3M4 3h13v13" />
-                </svg>
+                Pedir por WhatsApp
               </a>
-
-              <p className="spec-mono">
-                El taller confirma valores, medios de pago y plazo ({PRODUCTION_LEAD_TIME}) antes de abonar.
-              </p>
             </>
           )}
-
-          <button
-            type="button"
-            className="text-link"
-            style={{ alignSelf: 'center' }}
-            onClick={onClose}
-          >
-            Seguir viendo obras
+          <button type="button" className="btn btn-line btn-wide" onClick={onClose}>
+            Seguir mirando
           </button>
-        </div>
+        </footer>
       </div>
     </dialog>
   );

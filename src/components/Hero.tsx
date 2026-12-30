@@ -1,80 +1,42 @@
-import React from 'react';
-import { Artwork, HERO_MEDIA_SRC } from '../data/artworks';
+import React, { useState } from 'react';
+import { DEFAULT_SIZE, FROM_PRICE, Product, findProduct, isPortrait, money } from '../data/catalog';
+import { Cover, Framed } from './Photo';
 
-interface HeroProps {
-  featuredDiptych: Artwork;
-  onExploreCollections: () => void;
-  onGoCustomFraming: () => void;
-  onOpenFeaturedArtwork: (artwork: Artwork) => void;
-}
+const PICKS = ['sunrise-in-greece', 'locked-out', 'porsche-9ii-iv', 'diego-maradona-iii']
+  .map(findProduct)
+  .filter((p): p is Product => Boolean(p));
 
-export const Hero: React.FC<HeroProps> = ({
-  featuredDiptych,
-  onExploreCollections,
-  onGoCustomFraming,
-  onOpenFeaturedArtwork,
-}) => {
+export const Hero: React.FC<{ onOpen: (p: Product) => void }> = ({ onOpen }) => {
+  const [current, setCurrent] = useState(PICKS[0]);
   return (
-    <section id="inicio" className="hero-section" aria-labelledby="hero-headline">
-      <button
-        type="button"
-        className="hero-cover"
-        aria-label={`Ver ficha de ${featuredDiptych.title}`}
-        onClick={() => onOpenFeaturedArtwork(featuredDiptych)}
-      >
-        <img
-          src={HERO_MEDIA_SRC}
-          width={1536}
-          height={1024}
-          fetchPriority="high"
-          alt="Díptico costero Serie Costa 01–02 enmarcado en caja de Petiribí macizo sobre sillón de lino natural"
-        />
-        <span className="hero-view-pill">
-          Ver obra
-          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden="true">
-            <path d="M3 17 17 3M4 3h13v13" />
-          </svg>
-        </span>
-      </button>
-
-      <div className="hero-intro">
-        <p className="eyebrow eyebrow-oak">
-          BUENOS AIRES · FINE ART &amp; TALLER DE ENMARCADO
+    <section className="hero" aria-label="Elegí la foto y mirala en la pared">
+      <div className="hero-text">
+        <h1>Elegí la foto. Mirala en la pared.</h1>
+        <p>Lámina sola o con marco y vidrio, lista para colgar.</p>
+        <button type="button" className="btn" onClick={() => onOpen(current)}>
+          Elegir medida y marco
+        </button>
+      </div>
+      <div className={`hero-art${isPortrait(current) ? ' is-portrait' : ''}`}>
+        <Framed product={current} frame="madera" size={DEFAULT_SIZE} px={768} eager />
+      </div>
+      <div className="hero-picker">
+        {PICKS.map((p) => (
+          <button
+            key={p.id}
+            type="button"
+            className="thumb"
+            aria-pressed={p.id === current.id}
+            aria-label={`Ver ${p.title} en la pared`}
+            onClick={() => setCurrent(p)}
+          >
+            <Cover product={p} px={300} />
+          </button>
+        ))}
+        <p>
+          {current.title}
+          <b>Desde {money(FROM_PRICE)}</b>
         </p>
-
-        <h1 id="hero-headline" className="hero-title">
-          Escala, luz y oficio en <em>madera maciza.</em>
-        </h1>
-
-        <div className="hero-piece-meta">
-          <strong>Serie Costa 01–02 (Díptico)</strong>
-          <p>
-            Papel 100% algodón 310g · Marco caja Petiribí 3 cm · 2 × 70×100 cm
-          </p>
-        </div>
-
-        <div className="hero-actions">
-          <button
-            type="button"
-            className="btn-primary"
-            onClick={onExploreCollections}
-          >
-            <span>Ver Colecciones</span>
-            <svg viewBox="0 0 26 20" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden="true">
-              <path d="M1 10h23m-7-7 7 7-7 7" />
-            </svg>
-          </button>
-          <button
-            type="button"
-            className="btn-secondary"
-            onClick={onGoCustomFraming}
-          >
-            <span>Enmarcar a medida</span>
-            <svg viewBox="0 0 26 20" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden="true">
-              <path d="M1 10h23m-7-7 7 7-7 7" />
-            </svg>
-          </button>
-        </div>
       </div>
     </section>
   );

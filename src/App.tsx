@@ -1,412 +1,230 @@
-import React, { useCallback, useEffect, useState } from 'react';
-import {
-  ARTWORKS,
-  Artwork,
-  CATALOG_CATEGORIES,
-  CatalogCategory,
-  FRAME_OPTIONS,
-  FrameOptionId,
-  GLASS_OPTIONS,
-  GlassOptionId,
-} from './data/artworks';
-import { Header } from './components/Header';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { CartDrawer, CartItem } from './components/CartDrawer';
+import { Catalog } from './components/Catalog';
+import { Framing } from './components/Framing';
+import { Header, SectionId } from './components/Header';
 import { Hero } from './components/Hero';
-import { IntentStrip } from './components/IntentStrip';
-import { CatalogSection } from './components/CatalogSection';
-import { CraftSection } from './components/CraftSection';
+import { Ideas } from './components/Ideas';
+import { ProductPage } from './components/ProductPage';
+import { Footer, StoreInfo, WhatsAppButton } from './components/StoreInfo';
+import { WallTester } from './components/WallTester';
 import {
-  CustomFrameCartPayload,
-  CustomFramingQuoter,
-} from './components/CustomFramingQuoter';
-import { WallTesterSection } from './components/WallTesterSection';
-import {
-  ArtworkDetailModal,
-  ConfiguredCartItem,
-} from './components/ArtworkDetailModal';
-import { CartDrawer, CartEntry } from './components/CartDrawer';
-import { Footer } from './components/Footer';
+  DEFAULT_SIZE,
+  FrameId,
+  PRODUCTS,
+  Product,
+  Size,
+  THEMES,
+  Theme,
+  findFrame,
+  findProduct,
+  findSize,
+  priceOf,
+} from './data/catalog';
 import { trackEvent } from './lib/tracking';
 
-const CART_STORAGE_KEY = 'henris_gallery_cart_v2';
+const CART_KEY = 'henris_carrito_v3';
 
-function readInitialCart(): CartEntry[] {
+const readCart = (): CartItem[] => {
   try {
-    const raw = window.localStorage.getItem(CART_STORAGE_KEY);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : [];
+    const saved: unknown = JSON.parse(localStorage.getItem(CART_KEY) ?? '[]');
+    if (!Array.isArray(saved)) return [];
+    return (saved as CartItem[]).filter(
+      (i) => i && findProduct(i.id) && findSize(i.size) && findFrame(i.frame) && Number.isInteger(i.qty) && i.qty > 0,
+    );
   } catch {
     return [];
   }
-}
+};
 
-function parseUrlState(): {
-  category: CatalogCategory;
-  artwork: Artwork | null;
-  initialConfig?: {
-    sizeId?: string;
-    frameId?: FrameOptionId;
-    glassId?: GlassOptionId;
-  };
-} {
-  const params = new URLSearchParams(window.location.search);
-  const catParam = params.get('categoria') as CatalogCategory | null;
-  const category =
-    catParam && CATALOG_CATEGORIES.includes(catParam) ? catParam : 'Todas';
-
-  const obraId = params.get('obra');
-  const artwork = obraId
-    ? ARTWORKS.find((item) => item.id === obraId) ?? null
-    : null;
-
-  const sizeId = params.get('medida') ?? undefined;
-  const frameId = (params.get('marco') as FrameOptionId | null) ?? undefined;
-  const glassId = (params.get('vidrio') as GlassOptionId | null) ?? undefined;
-
+const readUrl = () => {
+  const q = new URLSearchParams(location.search);
   return {
-    category,
-    artwork,
-    initialConfig: artwork ? { sizeId, frameId, glassId } : undefined,
+    product: findProduct(q.get('cuadro')) ?? null,
+    theme: THEMES.find((t) => t === q.get('tema')) ?? null,
+    size: findSize(q.get('medida')),
+    frame: findFrame(q.get('marco'))?.id,
   };
-}
+};
+
+const pageUrl = (product: Product | null, theme: Theme | null, size: Size, frame: FrameId) => {
+  const q = new URLSearchParams();
+  if (product) {
+    q.set('cuadro', product.id);
+    q.set('medida', size.id);
+    q.set('marco', frame);
+  } else if (theme) q.set('tema', theme);
+  const text = q.toString();
+  return `${location.pathname}${text ? `?${text}` : ''}`;
+};
 
 export const App: React.FC = () => {
-  const initialUrl = parseUrlState();
-
-  const [activeCategory, setActiveCategory] = useState<CatalogCategory>(
-    initialUrl.category
-  );
-  const [selectedArtwork, setSelectedArtwork] = useState<Artwork | null>(
-    initialUrl.artwork
-  );
-  const [modalInitialConfig, setModalInitialConfig] = useState<
-    | {
-        sizeId?: string;
-        frameId?: FrameOptionId;
-        glassId?: GlassOptionId;
-      }
-    | undefined
-  >(initialUrl.initialConfig);
-  const [cartOpen, setCartOpen] = useState<boolean>(false);
-  const [cartItems, setCartItems] = useState<CartEntry[]>(readInitialCart);
-  const [wallPreset, setWallPreset] = useState<{
-    artworkId: string;
-    sizeId: string;
-    frameId: FrameOptionId;
-    glassId: GlassOptionId;
-  } | null>(null);
+  const [initial] = useState(readUrl);
+  const [product, setProduct] = useState(initial.product);
+  const [theme, setTheme] = useState(initial.theme);
+  const [size, setSize] = useState(initial.size ?? DEFAULT_SIZE);
+  const [frame, setFrame] = useState<FrameId>(initial.frame ?? 'madera');
+  const [query, setQuery] = useState('');
+  const [wallProduct, setWallProduct] = useState(initial.product ?? PRODUCTS[0]);
+  const [cart, setCart] = useState(readCart);
+  const [cartOpen, setCartOpen] = useState(false);
+  const [target, setTarget] = useState<SectionId | null>(null);
+  const listScroll = useRef(0);
 
   useEffect(() => {
     try {
-      window.localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(cartItems));
+      localStorage.setItem(CART_KEY, JSON.stringify(cart));
     } catch {
-      // ignore storage quota errors
+      // Navegación privada: el carrito dura lo que dura la visita
     }
-  }, [cartItems]);
+  }, [cart]);
+
+  // La dirección refleja lo que se ve, para poder compartir un cuadro
+  useEffect(() => {
+    history.replaceState(null, '', pageUrl(product, theme, size, frame));
+    document.title = product ? `${product.title} | Henris Gallery` : 'Henris Gallery | Cuadros y marcos';
+  }, [product, theme, size, frame]);
 
   useEffect(() => {
-    const handlePopState = () => {
-      const next = parseUrlState();
-      setActiveCategory(next.category);
-      setSelectedArtwork(next.artwork);
-      setModalInitialConfig(next.initialConfig);
+    const onPop = () => {
+      const url = readUrl();
+      setProduct(url.product);
+      setTheme(url.theme);
+      if (url.size) setSize(url.size);
+      if (url.frame) setFrame(url.frame);
+      const y = url.product ? 0 : listScroll.current;
+      requestAnimationFrame(() => scrollTo({ top: y, behavior: 'instant' }));
     };
-    window.addEventListener('popstate', handlePopState);
-    return () => window.removeEventListener('popstate', handlePopState);
+    addEventListener('popstate', onPop);
+    return () => removeEventListener('popstate', onPop);
   }, []);
 
-  const writeUrl = useCallback(
-    (
-      nextCategory: CatalogCategory,
-      obra: {
-        id: string;
-        sizeId?: string;
-        frameId?: FrameOptionId;
-        glassId?: GlassOptionId;
-      } | null,
-      mode: 'push' | 'replace'
-    ) => {
-      const params = new URLSearchParams();
-      if (nextCategory !== 'Todas') {
-        params.set('categoria', nextCategory);
-      }
-      if (obra) {
-        params.set('obra', obra.id);
-        if (obra.sizeId) params.set('medida', obra.sizeId);
-        if (obra.frameId) params.set('marco', obra.frameId);
-        if (obra.glassId) params.set('vidrio', obra.glassId);
-      }
-      const query = params.toString();
-      const nextUrl = `${window.location.pathname}${
-        query ? `?${query}` : ''
-      }${window.location.hash}`;
+  useEffect(() => {
+    if (!target || product) return;
+    document.getElementById(target)?.scrollIntoView();
+    setTarget(null);
+  }, [target, product]);
 
-      if (mode === 'push') {
-        window.history.pushState(null, '', nextUrl);
-      } else {
-        window.history.replaceState(null, '', nextUrl);
-      }
+  const open = useCallback(
+    (p: Product) => {
+      if (!product) listScroll.current = scrollY;
+      history.pushState(null, '', pageUrl(p, null, size, frame));
+      setProduct(p);
+      setWallProduct(p);
+      scrollTo({ top: 0, behavior: 'instant' });
+      trackEvent('ViewContent', { content_ids: p.id, content_name: p.title, value: priceOf(size, frame), currency: 'ARS' });
     },
-    []
+    [product, size, frame],
   );
 
-  const scrollToSection = (sectionId: string) => {
-    const el = document.getElementById(sectionId);
-    if (el) {
-      const reduce = window.matchMedia(
-        '(prefers-reduced-motion: reduce)'
-      ).matches;
-      el.scrollIntoView({
-        behavior: reduce ? 'auto' : 'smooth',
-        block: 'start',
-      });
-    }
+  const leaveProduct = () => {
+    if (!product) return;
+    history.pushState(null, '', pageUrl(null, theme, size, frame));
+    setProduct(null);
+  };
+  const goTo = (id: SectionId) => {
+    leaveProduct();
+    setTarget(id);
   };
 
-  const handleSelectCategory = (category: CatalogCategory) => {
-    setActiveCategory(category);
-    writeUrl(category, null, 'replace');
-    trackEvent('FilterCategory', { category });
-  };
-
-  const handleNavigateCatalog = (category: CatalogCategory) => {
-    setActiveCategory(category);
-    writeUrl(category, null, 'replace');
-    trackEvent('FilterCategory', { category });
-    scrollToSection('colecciones');
-  };
-
-  const handleOpenArtwork = (artwork: Artwork) => {
-    setModalInitialConfig(undefined);
-    setSelectedArtwork(artwork);
-    writeUrl(
-      activeCategory,
-      {
-        id: artwork.id,
-        sizeId: artwork.defaultSizeId,
-        frameId: artwork.defaultFrameId,
-        glassId: artwork.defaultGlassId,
-      },
-      'push'
-    );
-  };
-
-  const handleCloseArtwork = () => {
-    if (!selectedArtwork) return;
-    setSelectedArtwork(null);
-    writeUrl(activeCategory, null, 'push');
-  };
-
-  const handleModalConfigChange = useCallback(
-    (
-      artworkId: string,
-      sizeId: string,
-      frameId: FrameOptionId,
-      glassId: GlassOptionId
-    ) => {
-      writeUrl(
-        activeCategory,
-        { id: artworkId, sizeId, frameId, glassId },
-        'replace'
-      );
-    },
-    [activeCategory, writeUrl]
-  );
-
-  const handleAddArtworkToCart = (configured: ConfiguredCartItem) => {
-    const frameObj =
-      FRAME_OPTIONS.find((f) => f.id === configured.frameId) ??
-      FRAME_OPTIONS[0];
-    const glassObj =
-      GLASS_OPTIONS.find((g) => g.id === configured.glassId) ??
-      GLASS_OPTIONS[0];
-    const matVal =
-      configured.passepartoutCm !== undefined
-        ? configured.passepartoutCm
-        : configured.size.passepartoutCm;
-    const key = `${configured.artwork.id}__${configured.size.id}__${configured.frameId}__${configured.glassId}__${matVal}`;
-    const specSummary = `${configured.size.label} · ${frameObj.shortLabel} · ${glassObj.shortLabel} · Passepartout ${matVal} cm`;
-
-    setCartItems((prev) => {
-      const existing = prev.find((item) => item.key === key);
-      if (existing) {
-        return prev.map((item) =>
-          item.key === key
-            ? { ...item, quantity: Math.min(99, item.quantity + 1) }
-            : item
-        );
-      }
-      return [
-        ...prev,
-        {
-          key,
-          title: configured.artwork.title,
-          code: configured.artwork.code,
-          specSummary,
-          unitPriceArs: configured.unitPriceArs,
-          quantity: 1,
-          artworkConfig: {
-            artworkId: configured.artwork.id,
-            sizeId: configured.size.id,
-            frameId: configured.frameId,
-            passepartoutCm: matVal,
-          },
-        },
-      ];
-    });
-
-    trackEvent('AddToCart', {
-      content_id: configured.artwork.id,
-      value: configured.unitPriceArs,
-      currency: 'ARS',
-    });
-
-    if (selectedArtwork) {
-      setSelectedArtwork(null);
-      writeUrl(activeCategory, null, 'replace');
-    }
-    setCartOpen(true);
-  };
-
-  const handleAddCustomFrameToCart = (payload: CustomFrameCartPayload) => {
-    setCartItems((prev) => {
-      const existing = prev.find((item) => item.key === payload.id);
-      if (existing) {
-        return prev.map((item) =>
-          item.key === payload.id
-            ? { ...item, quantity: Math.min(99, item.quantity + 1) }
-            : item
-        );
-      }
-      return [
-        ...prev,
-        {
-          key: payload.id,
-          title: payload.title,
-          code: 'TALLER-MEDIDA',
-          specSummary: payload.specSummary,
-          unitPriceArs: payload.unitPriceArs,
-          quantity: 1,
-          customPreview: payload.customPreview,
-        },
-      ];
-    });
-    trackEvent('AddToCart', {
-      content_id: payload.id,
-      value: payload.unitPriceArs,
-      currency: 'ARS',
+  const add = (p: Product) => {
+    setCart((items) => {
+      const same = (i: CartItem) => i.id === p.id && i.size === size.id && i.frame === frame;
+      return items.some(same)
+        ? items.map((i) => (same(i) ? { ...i, qty: i.qty + 1 } : i))
+        : [...items, { id: p.id, size: size.id, frame, qty: 1 }];
     });
     setCartOpen(true);
+    trackEvent('AddToCart', { content_ids: p.id, content_name: p.title, value: priceOf(size, frame), currency: 'ARS' });
   };
-
-  const handleUpdateQty = (key: string, delta: number) => {
-    setCartItems((prev) =>
-      prev.map((item) =>
-        item.key === key
-          ? { ...item, quantity: Math.min(99, Math.max(1, item.quantity + delta)) }
-          : item
-      )
-    );
-  };
-
-  const handleRemoveItem = (key: string) => {
-    setCartItems((prev) => prev.filter((item) => item.key !== key));
-  };
-
-  const handleRestoreItem = (entry: CartEntry) => {
-    setCartItems((prev) => {
-      if (prev.some((i) => i.key === entry.key)) return prev;
-      return [entry, ...prev];
-    });
-  };
-
-  const handleLoadInWallTester = (
-    artwork: Artwork,
-    sizeId: string,
-    frameId: FrameOptionId,
-    glassId: GlassOptionId
-  ) => {
-    setWallPreset({
-      artworkId: artwork.id,
-      sizeId,
-      frameId,
-      glassId,
-    });
-    setSelectedArtwork(null);
-    writeUrl(activeCategory, null, 'replace');
-    setTimeout(() => {
-      scrollToSection('probalo-en-tu-pared');
-    }, 60);
-  };
-
-  const totalCartCount = cartItems.reduce(
-    (sum, item) => sum + item.quantity,
-    0
-  );
-  const isOverlayOpen = Boolean(selectedArtwork || cartOpen);
 
   return (
-    <div>
-      <div inert={isOverlayOpen ? true : undefined}>
-        <Header
-          cartCount={totalCartCount}
-          activeCategory={activeCategory}
-          onOpenCart={() => setCartOpen(true)}
-          onNavigateCatalog={handleNavigateCatalog}
-          onScrollToSection={scrollToSection}
-        />
-
-        <main>
-          <Hero
-            featuredDiptych={ARTWORKS[0]}
-            onExploreCollections={() => handleNavigateCatalog('Todas')}
-            onGoCustomFraming={() => scrollToSection('enmarcado-a-medida')}
-            onOpenFeaturedArtwork={handleOpenArtwork}
-          />
-
-          <IntentStrip
-            onSelectCategory={handleNavigateCatalog}
-            onScrollToCustomFraming={() => scrollToSection('enmarcado-a-medida')}
-          />
-
-          <CatalogSection
-            artworks={ARTWORKS}
-            activeCategory={activeCategory}
-            onSelectCategory={handleSelectCategory}
-            onOpenArtwork={handleOpenArtwork}
-          />
-
-          <CraftSection />
-
-          <CustomFramingQuoter onAddCustomToCart={handleAddCustomFrameToCart} />
-
-          <WallTesterSection
-            presetSelection={wallPreset}
-            onAddToCart={handleAddArtworkToCart}
-            onOpenArtworkDetail={handleOpenArtwork}
-          />
-        </main>
-
-        <Footer />
-      </div>
-
-      <ArtworkDetailModal
-        artwork={selectedArtwork}
-        initialConfig={modalInitialConfig}
-        onClose={handleCloseArtwork}
-        onConfigChange={handleModalConfigChange}
-        onAddToCart={handleAddArtworkToCart}
-        onLoadInWallTester={handleLoadInWallTester}
+    <>
+      <Header
+        query={query}
+        cartCount={cart.reduce((n, i) => n + i.qty, 0)}
+        onQuery={(value) => {
+          setQuery(value);
+          setTheme(null);
+          leaveProduct();
+        }}
+        onSubmitQuery={() => goTo('cuadros')}
+        onHome={() => {
+          leaveProduct();
+          setQuery('');
+          setTheme(null);
+          scrollTo({ top: 0 });
+        }}
+        onSection={goTo}
+        onOpenCart={() => setCartOpen(true)}
       />
-
+      <main>
+        {product ? (
+          <ProductPage
+            product={product}
+            size={size}
+            frame={frame}
+            onSize={setSize}
+            onFrame={setFrame}
+            onBack={() => {
+              leaveProduct();
+              const y = listScroll.current;
+              requestAnimationFrame(() => scrollTo({ top: y, behavior: 'instant' }));
+            }}
+            onOpen={open}
+            onAdd={add}
+            onTryOnWall={() => goTo('pared')}
+          />
+        ) : (
+          <>
+            {!query.trim() && <Hero onOpen={open} />}
+            <Catalog
+              theme={theme}
+              query={query}
+              size={size}
+              frame={frame}
+              onTheme={(t) => {
+                setTheme(t);
+                setQuery('');
+                if (t) {
+                  setTarget('cuadros');
+                  trackEvent('FilterCategory', { category: t });
+                }
+              }}
+              onSize={setSize}
+              onFrame={setFrame}
+              onClear={() => {
+                setTheme(null);
+                setQuery('');
+              }}
+              onOpen={open}
+              onAdd={add}
+            />
+            <Ideas onOpen={open} />
+            <WallTester
+              product={wallProduct}
+              size={size}
+              frame={frame}
+              onProduct={setWallProduct}
+              onSize={setSize}
+              onFrame={setFrame}
+              onAdd={add}
+            />
+            <Framing />
+            <StoreInfo />
+          </>
+        )}
+      </main>
+      <Footer />
+      <WhatsAppButton />
       <CartDrawer
-        isOpen={cartOpen}
-        items={cartItems}
+        open={cartOpen}
+        items={cart}
         onClose={() => setCartOpen(false)}
-        onUpdateQty={handleUpdateQty}
-        onRemoveItem={handleRemoveItem}
-        onRestoreItem={handleRestoreItem}
+        onQty={(index, qty) =>
+          setCart((items) => (qty > 0 ? items.map((i, n) => (n === index ? { ...i, qty } : i)) : items.filter((_, n) => n !== index)))
+        }
       />
-    </div>
+    </>
   );
 };
