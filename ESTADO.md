@@ -1,30 +1,32 @@
 # ESTADO — HENRIS GALLERY WEB (henrisgallery.com)
 
 ## Continuidad (bloque de traspaso — se reescribe en cada sesión, ver `docs/PROTOCOLO-IA.md`)
-- Fecha: 2026-12-30 · Herramienta: Antigravity (Gemini 4 Neon High)
+- Fecha: 2026-12-30 · Herramienta: Antigravity (Gemini Carbon High)
 - Carpeta oficial: `C:\Users\fcapello\work\proyectos\Henris`
 - Repositorio GitHub: https://github.com/facundocapello-blip/henris-gallery · Rama de trabajo: `main`
-- Commit base: `d464851` (entorno cloud `.agents/environment.json` en `d464851`, workflow Pages en `7e4b22e`, código/assets en `5f99404`)
+- Commit base: `01c99b3` (kit integral Instagram + reels + `Propuesta-Instagram-Henris.html` en `01c99b3`; entorno cloud en `d464851`; web V2 + Simulador Pro en `5f99404`)
 - Estable / rollback: tag `estable-20261229` (`f67428e`) en GitHub · respaldo portátil local `Henris-Gallery.html` (V2, `f7eacf9`) intacto
 - Publicado: https://facundocapello-blip.github.io/henris-gallery/ (GitHub Pages desde rama `gh-pages` + preview local `http://127.0.0.1:4173/`). Sin deploy de dominio propio (`henrisgallery.com`) todavía.
-- En curso: Antigravity — producción de propuesta Instagram (grilla 4:5, destacadas, reels 9:16 y boceto interactivo para Mati) en rama `main`
+- En curso: nada
 - Sin commitear: nada
 - Decisiones de Facundo vigentes:
-  - Estética y facilidad de compra de V2 conservadas como base (`Cormorant Garamond` + `Inter` + `IBM Plex Mono`, paleta «Papel de Algodón», `border-radius: 0`, sin sombras UI). Propuestas tipográficas A/B/C y maqueta Exposición descartadas (no volver a insistir).
-  - Apuesta comercial acordada tras charla con Mati (dueño): potenciar el **Simulador Pro de Pared** conectado directo a WhatsApp + web liviana lista para pauta (Meta/Instagram Ads).
-- Hecho en `d464851` (rama cloud `antigravity/env-setup`):
-  - **Entorno cloud automatizado (`.agents/environment.json`):** instalación no interactiva e idempotente (`npm ci --no-audit --no-fund`) y arranque automático de `Vite Dev Server` (`npm run dev`) al iniciar entornos remotos.
-- Hecho en `5f99404`:
-  - **Assets y fuentes locales de producción:** extraídos de V2 a `public/images/` (`hero-living-horizontal.webp`, `oficio-papel-310g.webp`, `pared-vacia-consola.webp`) y `public/fonts/` (4 WOFF2 locales con `<link rel="preload">`). Todas las fotos de ambiente y placas convertidas a WebP liviano (`~40–140 KB`) y las placas chicas (`plate-costa-01/02` recortadas limpias desde el hero horizontal, más `materia-01`, `espiral-02`, `brutalismo-04`, `niebla-01`) subidas a `840 px` de lado largo.
-  - **Unificación visual V2 → Vite/React + 5 mejoras:** catálogo editorial de máximo 3 columnas (`[2+1]`, `[1+2]`, `[2+1]`), foto horizontal de Costa en card destacada y modal `01. En ambiente`, modal compacto con diagrama de proporción + porcentaje visibles arriba de la barra fija sin scrollear, diferenciales `+$`/`−$` en `<select>` y plazo de taller, aviso de madera diferente en `01. En ambiente`, filtro `Fotografía B&N` mostrando las 6 series, deep-links `?obra=`/`?categoria=` con `popstate` (Atrás real), y barra **Deshacer** en el carrito + datos reales de `henrisgallery.com` (`5491178901017`, `Juncal 774`, `info@henrisgallery.com`).
-  - **Simulador Pro de Pared (`WallTesterSection.tsx` + `src/lib/wallExport.ts`):** cambio en vivo de obra, medida, madera (Petiribí, Roble, Negro Mate) y passepartout; **calibración a escala real con regla de 2 puntos sobre la foto** (presets `140 / 160 / 220 cm` o libre); sombra física direccional de caja `3 cm` (`Izq / Cenital / Der`) + ajuste de luz ambiente; y exportación `<canvas>` a **JPG en alta resolución con banda técnica inferior** (`HENRIS GALLERY · Obra · Medida · Madera · Precio`) que comparte directo por Web Share API en celular o descarga + abre WhatsApp prearmado en escritorio.
-  - **Preparación para pauta:** build liviano (`dist/index.html` 1,56 kB, CSS 5,82 kB gzip, JS 92 kB gzip) + capa `src/lib/tracking.ts` lista para activar Meta Pixel / `dataLayer`.
+  - Estética y facilidad de compra de V2 conservadas como base (`Cormorant Garamond` + `Inter` + `IBM Plex Mono`, paleta «Papel de Algodón», `border-radius: 0`, sin sombras UI ni `#FFFFFF`). Propuestas tipográficas A/B/C y maqueta Exposición descartadas (no volver a insistir).
+  - Apuesta comercial acordada para presentar a Mati (dueño): unificar **Estrategia Integral de Instagram (`@henrisgallery`) + Reels + Meta Ads → WhatsApp** con el **Simulador Pro de Pared** de la nueva web.
+- Hecho en `01c99b3` (integrando previamente `origin/main` `a17cc99` con `--ff-only`):
+  - **Estrategia versionada en repo (`docs/estrategia-instagram.md`)** y kit completo de activos en `propuesta-ig/`:
+    - **Grilla de 6 publicaciones `4:5` (`1080×1350`, `propuesta-ig/grilla/01..06`):** 4 fotografías editoriales nuevas (*Architectural Digest*, paleta mineral cálida: `01-fijado1-mesa-juncal.jpg`, `02-fijado2-muelle-living.jpg`, `03-fijado3-canoa-negro-mate.jpg`, `06-fila2-vertical-piso-roble.jpg`) + 2 piezas reales del catálogo web adaptadas a `4:5` (`04-fila2-macro-encastre-roble.jpg`, `05-fila2-diptico-costero-living.jpg`).
+    - **4 portadas de Destacadas `1:1` (`1080×1080`, `propuesta-ig/destacadas/01..04`):** diagramas arquitectónicos en línea fina sobre paleta Papel de Algodón (`En tu pared`, `Acabados`, `La galería`, `Cómo pedir`).
+    - **8 slides de Historias Destacadas `9:16` (`1080×1920`, `propuesta-ig/stories/`):** secuencias completas listas para subir de **`En tu pared`** (foto vacía → simulación calibrada con díptico Costa → obra instalada → CTA `PARED`) y **`Cómo pedir`** (diagrama de regla del 60%–75% del sillón → 3 maderas + papel algodón 310 g → proceso en 3 pasos → contacto Juncal 774).
+    - **2 Reels nuevos `9:16` (`1080×1920`, 30 fps, H.264 + AAC `-14 LUFS`, en `propuesta-ig/reels/`, excluidos de Git por `*.mp4`):**
+      1. `reel-01-simulador-escala.mp4` (`13.6 s`, `5.48 MB`): pared vacía → error del 32% → expansión a escala óptima 68% (`148 cm`) → cambio en vivo Petiribí / Negro Mate / Roble → corte en drop musical al living real → cierre `Comentá PARED · henrisgallery.com`.
+      2. `reel-02-oficio-galeria.mp4` (`12.0 s`, `5.64 MB`): macro roble 3 cm → papel algodón 310 g → canoa en caja negro mate → dolly-in con barrido de luz sobre *Muelle al amanecer* → mesa Juncal 774 + cierre `MARCO` / `MEDIDAS`.
+    - **Boceto interactivo presentable para Mati (`Propuesta-Instagram-Henris.html`):** simulador del perfil `@henrisgallery` (con toggle *Propuesta Nueva* vs. *Diagnóstico Hoy* y copiado de Bio en 1 clic), grilla interactiva `3×2` con inspector de hook + caption + respuesta automática de DM (`PARED`/`MARCO`/`MEDIDAS`), reproductor de los 3 reels (incluyendo `reel_henris_editorial_v8_con_musica.mp4` de *Ali II*), visor modal de las 8 stories y tarjetas listas de los **3 anuncios de Meta Ads → WhatsApp** + guiones de cierre de ticket alto.
+- Hecho previamente en `5f99404` / `7e4b22e`:
+  - Web Vite/React unificada con V2 + **Simulador Pro de Pared** (`WallTesterSection.tsx` + `wallExport.ts`) con regla de 2 puntos, exportación JPG con banda técnica a WhatsApp y deploy en GitHub Pages (`gh-pages`).
 - Pruebas reales:
-  - Entorno cloud Ubuntu 24.04 (Node `v22.23.5`, npm `12.2.2`): `npm ci --no-audit --no-fund` ejecutado 2 veces seguidas (`0` errores, idempotente), `npm run typecheck` OK, `npm run build` OK (`1.95 s`), y `npm run dev` respondiendo `HTTP 200` en `http://127.0.0.1:5173/`.
-  - `npm run typecheck` (`tsc --noEmit`) y `npm run build`: OK (`2.08 s`).
-  - Playwright Chromium + `dom-probe.js` en `320`, `375`, `390`, `768`, `1280`, `1440` y `1920 px`: `0` errores de consola, `0` requests fallidos, `0 px` de desborde, `0` targets chicos, `0` fallos de contraste AA, `0` controles sin nombre.
-  - Verificados en vivo: focus trap en `<dialog>`, diagrama de proporción visible arriba de checkout (`propBottom: 659 <= checkoutTop: 788`), aviso de madera en `01. En ambiente`, Deshacer en carrito, persistencia en `localStorage`, deep-link `?obra=serie-niebla-austral-01&marco=roble` + `goBack()`, calibración por regla (`~367 cm`), y descarga real de `henris-montaje-serie-costa-01-02.jpg` (`257 KB`, inspeccionado visualmente).
+  - `ffprobe` sobre ambos reels nuevos: `1080×1920`, `30/1 fps`, `h264` (`bt709`) + `aac` (`-14 LUFS`), duraciones exactas `13.60 s` y `12.00 s`, e inspección visual cuadro por cuadro en hojas de contacto (zonas seguras de IG respetadas).
+  - Playwright + Edge headless sobre `Propuesta-Instagram-Henris.html` en `1440×980` (escritorio) y `390×844` (móvil): `0` errores de consola, `23/23` imágenes cargadas (`0` rotas), `3/3` videos cableados con póster, `0 px` de desborde horizontal en escritorio y móvil, `0` elementos con `border-radius != 0px`, `0` fondos `#FFFFFF`, cambio de post en inspector y apertura/cierre de `<dialog>` verificados.
 - Pendiente / No probado:
-  - Confirmar con Mati: tarifas definitivas, si ofrece descuento por transferencia / cuotas en la web, Meta Pixel ID para pauta y envío real en celular físico (iOS Safari / Android) para validar Web Share API a WhatsApp.
-  - Pushear a GitHub (`origin main`) y publicar link preview (Cloudflare Pages / Vercel / GitHub Pages) cuando Facundo autorice.
-- Próxima tarea: mostrar el preview a Facundo / Mati (en local `http://127.0.0.1:4173/` o publicando un link preview para probar en celular) y autorizar push a GitHub.
+  - Presentar a Mati `Propuesta-Instagram-Henris.html` + `Henris-Gallery.html` (o el link público de Pages), confirmar tarifas finales, Meta Pixel ID y autorización de Facundo antes de hacer `git push origin main`.
+  - Nota local: la subcarpeta `henris-gallery/` (clon anidado al abrir el workspace) quedó excluida localmente en `.git/info/exclude`; al abrir directamente `C:\Users\fcapello\work\proyectos\Henris` como workspace se puede borrar sin afectar nada.
+- Próxima tarea: recorrer `Propuesta-Instagram-Henris.html` con Mati, elegir con cuál de los reels/anuncios salir primero en pauta y autorizar `git push origin main`.
