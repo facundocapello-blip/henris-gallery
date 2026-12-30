@@ -10,7 +10,9 @@ import {
   buildWhatsAppUrl,
   calculateCustomFrameQuote,
   formatArs,
+  formatCm,
 } from '../data/artworks';
+import { trackEvent } from '../lib/tracking';
 
 export interface CustomFrameCartPayload {
   id: string;
@@ -30,7 +32,7 @@ interface CustomFramingQuoterProps {
   onAddCustomToCart: (payload: CustomFrameCartPayload) => void;
 }
 
-const PRESET_DIMENSIONS: { label: string; w: number; h: number }[] = [
+const PRESETS = [
   { label: '30×40 cm', w: 30, h: 40 },
   { label: '50×70 cm', w: 50, h: 70 },
   { label: '70×100 cm', w: 70, h: 100 },
@@ -45,16 +47,21 @@ export const CustomFramingQuoter: React.FC<CustomFramingQuoterProps> = ({
   const [workType, setWorkType] = useState<CustomWorkTypeId>('lamina');
   const [wood, setWood] = useState<CustomWoodId>('petiribi');
   const [matCm, setMatCm] = useState<CustomMatCm>(5);
-  const [glass, setGlass] = useState<CustomGlassId>('museo');
+  const [glass, setGlass] = useState<CustomGlassId>('comun');
 
   const rawW = Number(widthInput);
   const rawH = Number(heightInput);
-  const incomplete = !Number.isFinite(rawW) || !Number.isFinite(rawH) || rawW <= 0 || rawH <= 0;
-  const liveOutOfBounds = incomplete || rawW < 20 || rawW > 160 || rawH < 20 || rawH > 160;
+  const invalid =
+    !Number.isFinite(rawW) ||
+    !Number.isFinite(rawH) ||
+    rawW <= 0 ||
+    rawH <= 0;
+  const isSpecialSize =
+    invalid || rawW < 20 || rawW > 160 || rawH < 20 || rawH > 160;
 
   const quote = calculateCustomFrameQuote({
-    widthCm: Number.isNaN(rawW) ? 50 : rawW,
-    heightCm: Number.isNaN(rawH) ? 70 : rawH,
+    widthCm: Number.isFinite(rawW) ? rawW : 50,
+    heightCm: Number.isFinite(rawH) ? rawH : 70,
     workType,
     wood,
     matCm,
@@ -66,429 +73,375 @@ export const CustomFramingQuoter: React.FC<CustomFramingQuoterProps> = ({
   const selectedWood =
     CUSTOM_WOODS.find((w) => w.id === wood) ?? CUSTOM_WOODS[0];
 
-  const matLabel =
-    workType === 'bastidor'
-      ? 'No aplica (calle flotante 0,8 cm)'
-      : quote.effectiveMatCm === 0
-      ? 'Sin passepartout (a filo)'
-      : `Passepartout algodón ${quote.effectiveMatCm} cm`;
+  const isBastidor = workType === 'bastidor';
+  const matLabel = isBastidor
+    ? 'Sin passepartout (calle flotante 0,8 cm)'
+    : quote.effectiveMatCm === 0
+    ? 'Sin margen (a filo)'
+    : `Passepartout ${quote.effectiveMatCm} cm`;
 
   const glassLabel = !quote.needsGlass
-    ? 'Sin vidrio (bastidor sobre tela)'
+    ? 'Sin vidrio (bastidor)'
     : glass === 'museo'
     ? 'Antireflejo Museo (UV 70%)'
-    : 'Vidrio Float Común 2mm';
+    : 'Float 2 mm';
 
-  const whatsAppQuoteMsg = [
-    'Hola Henris Gallery, envío ficha técnica desde el cotizador de enmarcado a medida:',
-    `• Medida de mi obra: ${quote.clampedW} × ${quote.clampedH} cm`,
-    `• Tipo de soporte: ${selectedWork.label}`,
-    `• Madera seleccionada: ${selectedWood.label}`,
-    `• Passepartout: ${matLabel}`,
-    `• Vidrio: ${glassLabel}`,
-    `• Medida exterior final calculada: ${quote.outerWidthCm} × ${quote.outerHeightCm} cm`,
-    `• Estimación web: ${formatArs(quote.estimatedArs)}`,
-    'Quedo atento para coordinar recepción o retiro de la obra en Buenos Aires.',
-  ].join('\n');
+  const whatsAppMsg = isSpecialSize
+    ? [
+        'Hola Henris Gallery, quisiera cotizar un enmarcado en medida especial:',
+        `• Medida de mi obra: ${rawW} × ${rawH} cm`,
+        `• Soporte: ${selectedWork.label}`,
+        `• Madera: ${selectedWood.label}`,
+        `• ${matLabel} · ${glassLabel}`,
+        '¿Me pueden pasar presupuesto de taller?',
+      ].join('\n')
+    : [
+        'Hola Henris Gallery, envío ficha técnica desde el cotizador de enmarcado a medida:',
+        `• Medida de mi obra: ${formatCm(quote.clampedW)} × ${formatCm(
+          quote.clampedH
+        )} cm`,
+        `• Soporte: ${selectedWork.label}`,
+        `• Madera: ${selectedWood.label}`,
+        `• ${matLabel} · Vidrio ${glassLabel}`,
+        `• Exterior final estimado: ${formatCm(quote.outerWidthCm)} × ${formatCm(
+          quote.outerHeightCm
+        )} cm`,
+        `• Valor orientativo web: ${formatArs(quote.estimatedArs)}`,
+      ].join('\n');
 
-  const maxOuter = Math.max(quote.outerWidthCm, quote.outerHeightCm);
-  const svgScale = 150 / maxOuter;
-  const drawOuterW = quote.outerWidthCm * svgScale;
-  const drawOuterH = quote.outerHeightCm * svgScale;
-  const drawWorkW = quote.clampedW * svgScale;
-  const drawWorkH = quote.clampedH * svgScale;
-
-  const specialRequest = [
-    'Hola Henris Gallery, quisiera cotizar una medida especial.',
-    'Obra de ' + rawW + ' × ' + rawH + ' cm · ' + selectedWork.label,
-    selectedWood.label, matLabel, glassLabel,
-  ].join('\n');
+  // Escala del diagrama SVG
+  const maxDim = Math.max(quote.outerWidthCm, quote.outerHeightCm);
+  const k = 200 / maxDim;
+  const W = quote.outerWidthCm * k;
+  const H = quote.outerHeightCm * k;
+  const innerW = (quote.outerWidthCm - 3.6) * k;
+  const innerH = (quote.outerHeightCm - 3.6) * k;
+  const workW = quote.clampedW * k;
+  const workH = quote.clampedH * k;
+  const cx = 180;
+  const cy = 140;
 
   return (
     <section
       id="enmarcado-a-medida"
-      className="quoter-section"
+      className="wrap section-pad"
       aria-label="Cotizador interactivo de enmarcado a medida"
     >
-      <div className="gallery-container">
-        <div
-          style={{
-            display: 'flex',
-            flexDirection: 'column',
-            gap: '12px',
-            maxWidth: '720px',
-          }}
-        >
-          <h2 className="title-serif-lg">
-            Cotizá el marco para tu propia obra, lámina o fotografía.
-          </h2>
-          <p className="body-copy">
-            Ingresá las medidas exactas del papel o bastidor (entre 20 y 160 cm)
-            para calcular la medida exterior terminada y el presupuesto de
-            taller en tiempo real.
+      <div className="section-head">
+        <div>
+          <p className="eyebrow" style={{ marginBottom: '10px' }}>
+            TALLER DE BUENOS AIRES
           </p>
+          <h2 className="section-title">
+            Enmarcado <em>a medida</em>
+          </h2>
         </div>
+      </div>
 
-        <div className="quoter-layout">
-          <div className="quoter-form-panel">
-            <div className="field-group">
-              <div
-                style={{
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  alignItems: 'center',
-                  flexWrap: 'wrap',
-                  gap: '8px',
-                }}
-              >
-                <span className="field-label">
-                  Dimensiones de tu obra (20 a 160 cm)
-                </span>
-                <div
-                  style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}
-                  role="group"
-                  aria-label="Medidas frecuentes"
-                >
-                  {PRESET_DIMENSIONS.map((preset) => {
-                    const isPresetActive =
-                      !liveOutOfBounds && rawW === preset.w && quote.clampedH === preset.h;
-                    return (
-                      <button
-                        key={preset.label}
-                        type="button"
-                        aria-pressed={isPresetActive}
-                        className={`preset-chip ${
-                          isPresetActive ? 'is-selected' : ''
-                        }`}
-                        onClick={() => {
-                          setWidthInput(String(preset.w));
-                          setHeightInput(String(preset.h));
-                        }}
-                      >
-                        {preset.label}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
+      <div className="quoter-grid">
+        <div>
+          <p className="body-copy">
+            Medí tu fotografía, lámina o bastidor sin marco ni margen. Calculá
+            al instante la medida exterior terminada y el presupuesto orientativo
+            de taller.
+          </p>
 
-              <div className="dimensions-row">
-                <div>
-                  <label
-                    htmlFor="custom-width-cm"
-                    className="spec-mono"
-                    style={{ display: 'block', marginBottom: '4px' }}
-                  >
-                    Ancho (cm)
-                  </label>
-                  <input
-                    id="custom-width-cm"
-                    type="number"
-                    min={20}
-                    max={160}
-                    inputMode="numeric"
-                    className="input-architectural"
-                    value={widthInput}
-                    onChange={(e) => {
-                      setWidthInput(e.target.value);
-                    }}
-                  />
-                </div>
-                <div>
-                  <label
-                    htmlFor="custom-height-cm"
-                    className="spec-mono"
-                    style={{ display: 'block', marginBottom: '4px' }}
-                  >
-                    Alto (cm)
-                  </label>
-                  <input
-                    id="custom-height-cm"
-                    type="number"
-                    min={20}
-                    max={160}
-                    inputMode="numeric"
-                    className="input-architectural"
-                    value={heightInput}
-                    onChange={(e) => {
-                      setHeightInput(e.target.value);
-                    }}
-                  />
-                </div>
-              </div>
-
-              {liveOutOfBounds && (
-                <div
-                  role="status"
-                  aria-live="polite"
-                  className="spec-mono"
-                  style={{
-                    color: 'var(--ink-primary)',
-                    backgroundColor: 'var(--bg-secondary)',
-                    border: '1px solid var(--border-control)',
-                    padding: '8px 12px',
+          <div
+            className="preset-row"
+            role="group"
+            aria-label="Medidas frecuentes"
+          >
+            {PRESETS.map((p) => {
+              const active = !isSpecialSize && rawW === p.w && rawH === p.h;
+              return (
+                <button
+                  key={p.label}
+                  type="button"
+                  className="preset-chip"
+                  aria-pressed={active}
+                  onClick={() => {
+                    setWidthInput(String(p.w));
+                    setHeightInput(String(p.h));
                   }}
                 >
-                  {incomplete ? 'Completá las dos medidas en centímetros.' : 'El cálculo automático admite de 20 a 160 cm por lado. Consultá al taller por tu medida especial.'}
-                </div>
-              )}
-            </div>
+                  {p.label}
+                </button>
+              );
+            })}
+          </div>
 
-            <div className="field-group">
-              <span className="field-label">Tipo de soporte</span>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                {CUSTOM_WORK_TYPES.map((item) => {
-                  const isSelected = workType === item.id;
-                  return (
-                    <button
-                      key={item.id}
-                      type="button"
-                      aria-pressed={isSelected}
-                      className={`option-tile ${isSelected ? 'is-selected' : ''}`}
-                      onClick={() => setWorkType(item.id)}
-                    >
-                      <span className="option-tile-title">{item.label}</span>
-                      <span className="option-tile-sub">{item.detail}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
+          <form
+            className="quoter-form-grid"
+            onSubmit={(e) => e.preventDefault()}
+            noValidate
+          >
+            <label>
+              <span className="field-label">Ancho (cm)</span>
+              <input
+                type="number"
+                inputMode="decimal"
+                step="0.5"
+                min={20}
+                max={160}
+                className="input-field"
+                value={widthInput}
+                onChange={(e) => setWidthInput(e.target.value)}
+              />
+            </label>
 
-            <div className="field-group">
+            <label>
+              <span className="field-label">Alto (cm)</span>
+              <input
+                type="number"
+                inputMode="decimal"
+                step="0.5"
+                min={20}
+                max={160}
+                className="input-field"
+                value={heightInput}
+                onChange={(e) => setHeightInput(e.target.value)}
+              />
+            </label>
+
+            <label>
+              <span className="field-label">Tipo de obra</span>
+              <select
+                className="select-field"
+                value={workType}
+                onChange={(e) =>
+                  setWorkType(e.target.value as CustomWorkTypeId)
+                }
+              >
+                {CUSTOM_WORK_TYPES.map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            <label>
               <span className="field-label">Madera maciza</span>
-              <div className="option-grid-2">
-                {CUSTOM_WOODS.map((item) => {
-                  const isSelected = wood === item.id;
-                  return (
-                    <button
-                      key={item.id}
-                      type="button"
-                      aria-pressed={isSelected}
-                      className={`option-tile ${isSelected ? 'is-selected' : ''}`}
-                      onClick={() => setWood(item.id)}
-                    >
-                      <span className="option-tile-title swatch-inline">
-                        <span
-                          className="wood-dot"
-                          style={{ backgroundColor: item.swatchHex }}
-                        />
-                        {item.label}
-                      </span>
-                      <span className="option-tile-sub">{item.spec}</span>
-                    </button>
-                  );
-                })}
+              <select
+                className="select-field"
+                value={wood}
+                onChange={(e) => setWood(e.target.value as CustomWoodId)}
+              >
+                {CUSTOM_WOODS.map((w) => (
+                  <option key={w.id} value={w.id}>
+                    {w.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            <label>
+              <span className="field-label">Passepartout</span>
+              <select
+                className="select-field"
+                disabled={isBastidor}
+                value={isBastidor ? 0 : matCm}
+                onChange={(e) =>
+                  setMatCm(Number(e.target.value) as CustomMatCm)
+                }
+              >
+                <option value={0}>Sin passepartout</option>
+                <option value={5}>5 cm libre de ácido</option>
+                <option value={8}>8 cm libre de ácido</option>
+              </select>
+            </label>
+
+            <label>
+              <span className="field-label">Vidrio</span>
+              <select
+                className="select-field"
+                disabled={isBastidor}
+                value={glass}
+                onChange={(e) => setGlass(e.target.value as CustomGlassId)}
+              >
+                {isBastidor ? (
+                  <option value="comun">Sin vidrio (bastidor)</option>
+                ) : (
+                  <>
+                    <option value="comun">Float 2 mm</option>
+                    <option value="museo">Antireflejo Museo (UV 70%)</option>
+                  </>
+                )}
+              </select>
+            </label>
+          </form>
+
+          <p className="spec-mono">
+            {isBastidor
+              ? 'Cajón americano con separación flotante de 0,8 cm por lado, sin vidrio ni passepartout.'
+              : `Frente de varilla 1,8 cm por lado · Plazo estimado: ${PRODUCTION_LEAD_TIME}.`}
+          </p>
+
+          {isSpecialSize && (
+            <div className="quoter-notice" role="status" aria-live="polite" style={{ marginTop: '12px' }}>
+              {invalid
+                ? 'Ingresá dos medidas válidas en centímetros.'
+                : 'El cálculo automático cubre de 20 a 160 cm por lado. Podés enviar tu medida especial directo al taller por WhatsApp.'}
+            </div>
+          )}
+        </div>
+
+        <div className="quoter-summary">
+          <div className="quoter-diagram-box">
+            {isSpecialSize ? (
+              <p className="body-copy" style={{ textAlign: 'center' }}>
+                {invalid
+                  ? 'Completá ancho y alto para ver el despiece exterior.'
+                  : `Medida especial (${rawW} × ${rawH} cm): la cotizamos a mano en el taller para confirmar disponibilidad de varilla y vidrio.`}
+              </p>
+            ) : (
+              <svg
+                viewBox="0 0 360 284"
+                role="img"
+                aria-label={`Despiece frontal: exterior ${formatCm(
+                  quote.outerWidthCm
+                )} por ${formatCm(quote.outerHeightCm)} cm`}
+              >
+                {/* Cota superior */}
+                <path
+                  d={`M${cx - W / 2} ${cy - H / 2 - 14}v8m0-4h${W}m0-4v8`}
+                  fill="none"
+                  stroke="#5A5750"
+                  strokeWidth="0.9"
+                />
+                <text
+                  x={cx}
+                  y={cy - H / 2 - 20}
+                  textAnchor="middle"
+                  fontFamily="IBM Plex Mono, monospace"
+                  fontSize="12"
+                  fill="#161614"
+                >
+                  {formatCm(quote.outerWidthCm)} cm
+                </text>
+
+                {/* Cota derecha */}
+                <path
+                  d={`M${cx + W / 2 + 10} ${cy - H / 2}h8m-4 0v${H}m-4 0h8`}
+                  fill="none"
+                  stroke="#5A5750"
+                  strokeWidth="0.9"
+                />
+                <g transform={`translate(${cx + W / 2 + 30}, ${cy}) rotate(-90)`}>
+                  <text
+                    x={0}
+                    y={0}
+                    textAnchor="middle"
+                    fontFamily="IBM Plex Mono, monospace"
+                    fontSize="12"
+                    fill="#161614"
+                  >
+                    {formatCm(quote.outerHeightCm)} cm
+                  </text>
+                </g>
+
+                {/* Marco + passepartout + obra */}
+                <rect
+                  x={cx - W / 2}
+                  y={cy - H / 2}
+                  width={W}
+                  height={H}
+                  fill={selectedWood.swatchHex}
+                />
+                <rect
+                  x={cx - innerW / 2}
+                  y={cy - innerH / 2}
+                  width={innerW}
+                  height={innerH}
+                  fill={isBastidor ? '#4C4338' : '#F9F7F2'}
+                />
+                <rect
+                  x={cx - workW / 2}
+                  y={cy - workH / 2}
+                  width={workW}
+                  height={workH}
+                  fill="#D6CFC3"
+                  stroke="#8C857A"
+                  strokeWidth="0.8"
+                />
+                <text
+                  x={cx}
+                  y={cy + H / 2 + 22}
+                  textAnchor="middle"
+                  fontFamily="IBM Plex Mono, monospace"
+                  fontSize="11"
+                  fill="#5A5750"
+                >
+                  {formatCm(quote.clampedW)} × {formatCm(quote.clampedH)} cm de obra
+                </text>
+              </svg>
+            )}
+          </div>
+
+          <div className="quoter-totals" aria-live="polite">
+            <div>
+              <span className="eyebrow">Exterior estimado</span>
+              <div className="quoter-value-mono">
+                {invalid
+                  ? '—'
+                  : isSpecialSize
+                  ? `${rawW} × ${rawH} cm (obra)`
+                  : `${formatCm(quote.outerWidthCm)} × ${formatCm(
+                      quote.outerHeightCm
+                    )} cm`}
               </div>
             </div>
-
-            <div className="field-group">
-              <span className="field-label">Passepartout libre de ácido</span>
-              <div className="option-grid-3">
-                {([0, 5, 8] as CustomMatCm[]).map((cm) => {
-                  const disabled = workType === 'bastidor';
-                  const isSelected = !disabled && matCm === cm;
-                  return (
-                    <button
-                      key={cm}
-                      type="button"
-                      disabled={disabled}
-                      aria-pressed={isSelected}
-                      className={`option-tile ${isSelected ? 'is-selected' : ''}`}
-                      onClick={() => setMatCm(cm)}
-                    >
-                      <span className="option-tile-title">
-                        {cm === 0 ? 'Sin passepartout' : `${cm} cm`}
-                      </span>
-                      <span className="option-tile-sub">
-                        {cm === 0
-                          ? 'Montaje directo'
-                          : `Suma +${cm * 2} cm por eje`}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            <div className="field-group">
-              <span className="field-label">Acristalado</span>
-              <div className="option-grid-2">
-                <button
-                  type="button"
-                  disabled={!quote.needsGlass}
-                  aria-pressed={quote.needsGlass && glass === 'comun'}
-                  className={`option-tile ${
-                    quote.needsGlass && glass === 'comun' ? 'is-selected' : ''
-                  }`}
-                  onClick={() => setGlass('comun')}
-                >
-                  <span className="option-tile-title">Común (Float 2mm)</span>
-                  <span className="option-tile-sub">
-                    Cristal óptico transparente
-                  </span>
-                </button>
-                <button
-                  type="button"
-                  disabled={!quote.needsGlass}
-                  aria-pressed={quote.needsGlass && glass === 'museo'}
-                  className={`option-tile ${
-                    quote.needsGlass && glass === 'museo' ? 'is-selected' : ''
-                  }`}
-                  onClick={() => setGlass('museo')}
-                >
-                  <span className="option-tile-title">Antireflejo Museo</span>
-                  <span className="option-tile-sub">
-                    Sin reflejos + filtro UV 70%
-                  </span>
-                </button>
+            <div>
+              <span className="eyebrow">Valor estimado</span>
+              <div className="quoter-value-mono">
+                {invalid
+                  ? '—'
+                  : isSpecialSize
+                  ? 'A consultar'
+                  : formatArs(quote.estimatedArs)}
               </div>
             </div>
           </div>
 
-          {liveOutOfBounds ? (
-            <div className="quoter-summary-panel" aria-live="polite">
-              <h3 className="title-serif-md">{incomplete ? 'Faltan medidas válidas' : 'Medida especial'}</h3>
-              {!incomplete && <>
-                <p>{rawW} × {rawH} cm · Precio a confirmar en taller.</p>
-                <a className="btn-primary" target="_blank" rel="noopener noreferrer" href={buildWhatsAppUrl(specialRequest)}>Consultar por WhatsApp</a>
-              </>}
-            </div>
-          ) : (
-          <div className="quoter-summary-panel">
-            <h3 className="title-serif-md">Despiece y medida exterior</h3>
-
-            <div
-              style={{
-                marginTop: '16px',
-                backgroundColor: 'var(--bg-secondary)',
-                border: '1px solid var(--border-hairline)',
-                padding: '20px',
-                display: 'flex',
-                flexDirection: 'column',
-                alignItems: 'center',
-                gap: '10px',
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+            <a
+              href={invalid ? undefined : buildWhatsAppUrl(whatsAppMsg)}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-disabled={invalid}
+              className="btn-primary"
+              onClick={(e) => {
+                if (invalid) {
+                  e.preventDefault();
+                  return;
+                }
+                trackEvent('CustomQuoteWhatsApp', {
+                  width: rawW,
+                  height: rawH,
+                  wood,
+                  special: isSpecialSize,
+                });
               }}
             >
-              <svg
-                viewBox="0 0 220 190"
-                style={{ width: '100%', maxWidth: '260px', height: 'auto' }}
-                role="img"
-                aria-label={`Corte frontal técnico: exterior ${quote.outerWidthCm} por ${quote.outerHeightCm} cm`}
-              >
-                <rect
-                  x={110 - drawOuterW / 2}
-                  y={95 - drawOuterH / 2}
-                  width={drawOuterW}
-                  height={drawOuterH}
-                  fill="#F2EFE9"
-                  stroke={selectedWood.swatchHex}
-                  strokeWidth="5"
-                />
-                <rect
-                  x={110 - drawWorkW / 2}
-                  y={95 - drawWorkH / 2}
-                  width={drawWorkW}
-                  height={drawWorkH}
-                  fill="#DAD4C8"
-                  stroke="#9B9488"
-                  strokeWidth="0.9"
-                />
-                <text
-                  x="110"
-                  y="98"
-                  textAnchor="middle"
-                  fontSize="8.5"
-                  fontFamily="IBM Plex Mono, monospace"
-                  fill="#161614"
-                >
-                  {quote.clampedW}×{quote.clampedH} cm
-                </text>
+              <span>Enviar ficha técnica por WhatsApp</span>
+              <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden="true">
+                <path d="M3 17 17 3M4 3h13v13" />
               </svg>
-              <span className="spec-mono" style={{ color: 'var(--ink-primary)' }}>
-                Medida exterior final: {quote.outerWidthCm} ×{' '}
-                {quote.outerHeightCm} cm
-              </span>
-            </div>
+            </a>
 
-            <div className="summary-spec-list">
-              <div className="summary-spec-row">
-                <span className="summary-spec-key">Medida interna obra</span>
-                <span className="summary-spec-val">
-                  {quote.clampedW} × {quote.clampedH} cm
-                </span>
-              </div>
-              <div className="summary-spec-row">
-                <span className="summary-spec-key">Soporte / Montaje</span>
-                <span className="summary-spec-val">{selectedWork.label}</span>
-              </div>
-              <div className="summary-spec-row">
-                <span className="summary-spec-key">Varilla maciza</span>
-                <span className="summary-spec-val">{selectedWood.label}</span>
-              </div>
-              <div className="summary-spec-row">
-                <span className="summary-spec-key">Passepartout</span>
-                <span className="summary-spec-val">{matLabel}</span>
-              </div>
-              <div className="summary-spec-row">
-                <span className="summary-spec-key">Vidrio</span>
-                <span className="summary-spec-val">{glassLabel}</span>
-              </div>
-              <div className="summary-spec-row">
-                <span className="summary-spec-key">Medida exterior final</span>
-                <span className="summary-spec-val">
-                  {quote.outerWidthCm} × {quote.outerHeightCm} cm
-                </span>
-              </div>
-            </div>
-
-            <div
-              style={{
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'baseline',
-                gap: '12px',
-                marginBottom: '16px',
-              }}
-            >
-              <div>
-                <div style={{ fontSize: '13px', fontWeight: 500 }}>
-                  Estimación de taller
-                </div>
-                <div className="spec-mono">{PRODUCTION_LEAD_TIME}</div>
-              </div>
-              <div
-                style={{
-                  fontFamily: 'var(--font-mono)',
-                  fontSize: '22px',
-                  fontWeight: 500,
-                  whiteSpace: 'nowrap',
-                  flexShrink: 0,
-                  fontVariantNumeric: 'tabular-nums',
-                }}
-              >
-                {formatArs(quote.estimatedArs)}
-              </div>
-            </div>
-
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-              <a
-                href={buildWhatsAppUrl(whatsAppQuoteMsg)}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="btn-primary"
-              >
-                Enviar ficha técnica por WhatsApp
-              </a>
-
+            {!isSpecialSize && (
               <button
                 type="button"
                 className="btn-ghost"
                 onClick={() =>
                   onAddCustomToCart({
                     id: `custom-${quote.clampedW}x${quote.clampedH}-${workType}-${wood}-${quote.effectiveMatCm}-${glass}`,
-                    title: `Enmarcado a Medida ${quote.clampedW}×${quote.clampedH} cm`,
-                    specSummary: `${selectedWork.label} · ${selectedWood.label} · ${matLabel} · ${glassLabel} (Ext. ${quote.outerWidthCm}×${quote.outerHeightCm} cm)`,
+                    title: `Enmarcado a Medida ${formatCm(
+                      quote.clampedW
+                    )}×${formatCm(quote.clampedH)} cm`,
+                    specSummary: `${selectedWork.label} · ${selectedWood.label} · ${matLabel} · ${glassLabel} (Ext. ${formatCm(
+                      quote.outerWidthCm
+                    )}×${formatCm(quote.outerHeightCm)} cm)`,
                     unitPriceArs: quote.estimatedArs,
                     customPreview: {
                       widthCm: quote.clampedW,
@@ -500,11 +453,13 @@ export const CustomFramingQuoter: React.FC<CustomFramingQuoterProps> = ({
                   })
                 }
               >
-                Sumar este enmarcado al pedido ({formatArs(quote.estimatedArs)})
+                <span>Sumar este enmarcado al pedido</span>
+                <span className="spec-mono" style={{ color: 'inherit' }}>
+                  {formatArs(quote.estimatedArs, false)}
+                </span>
               </button>
-            </div>
+            )}
           </div>
-          )}
         </div>
       </div>
     </section>

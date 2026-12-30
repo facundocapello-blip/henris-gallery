@@ -2,12 +2,14 @@ import React, { useEffect, useRef, useState } from 'react';
 import {
   ARTWORKS,
   FrameOptionId,
+  GALLERY_ADDRESS,
   PRODUCTION_LEAD_TIME,
   buildWhatsAppUrl,
   calculateWallFootprint,
   formatArs,
 } from '../data/artworks';
 import { FramedArtworkPreview } from './FramedArtworkPreview';
+import { trackEvent } from '../lib/tracking';
 
 export interface CartEntry {
   key: string;
@@ -20,6 +22,7 @@ export interface CartEntry {
     artworkId: string;
     sizeId: string;
     frameId: FrameOptionId;
+    passepartoutCm?: number;
   };
   customPreview?: {
     widthCm: number;
@@ -36,7 +39,14 @@ interface CartDrawerProps {
   onClose: () => void;
   onUpdateQty: (key: string, delta: number) => void;
   onRemoveItem: (key: string) => void;
+  onRestoreItem: (entry: CartEntry) => void;
 }
+
+const DELIVERY_OPTIONS = [
+  'Envío rígido a Buenos Aires (CABA / GBA)',
+  'Envío rígido asegurado al resto del país',
+  `Retiro en taller (${GALLERY_ADDRESS})`,
+];
 
 export const CartDrawer: React.FC<CartDrawerProps> = ({
   isOpen,
@@ -44,25 +54,23 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
   onClose,
   onUpdateQty,
   onRemoveItem,
+  onRestoreItem,
 }) => {
-  const [paymentMode, setPaymentMode] = useState<'transferencia' | 'cuotas'>(
-    'transferencia'
-  );
+  const [deliveryIdx, setDeliveryIdx] = useState<number>(0);
+  const [lastRemoved, setLastRemoved] = useState<CartEntry | null>(null);
   const dialogRef = useRef<HTMLDialogElement | null>(null);
 
   useEffect(() => {
     const dialog = dialogRef.current;
     if (!isOpen || !dialog) return;
-
+    setLastRemoved(null);
     if (!dialog.open) {
       dialog.showModal();
     }
     const closeBtn = dialog.querySelector<HTMLElement>('.modal-close-btn');
     closeBtn?.focus();
-    document.body.style.overflow = 'hidden';
 
     return () => {
-      document.body.style.overflow = '';
       if (dialog.open) {
         dialog.close();
       }
@@ -94,28 +102,22 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
     (acc, item) => acc + item.unitPriceArs * item.quantity,
     0
   );
-  const finalTotalArs =
-    paymentMode === 'transferencia'
-      ? Math.round((subtotalArs * 0.9) / 500) * 500
-      : subtotalArs;
+  const isShipping = deliveryIdx !== 2;
 
   const checkoutMessage = [
-    'Hola Henris Gallery, quiero confirmar el siguiente pedido de galería / taller:',
+    'Hola Henris Gallery, quiero confirmar el siguiente pedido:',
     '',
     ...items.map(
       (item, idx) =>
-        `${idx + 1}. ${item.title} (×${item.quantity}) — ${item.specSummary} — ${formatArs(
+        `${idx + 1}. ${item.quantity} × ${item.title} — ${item.specSummary} — ${formatArs(
           item.unitPriceArs * item.quantity
         )}`
     ),
     '',
-    `• Modalidad elegida: ${
-      paymentMode === 'transferencia'
-        ? 'Transferencia bancaria (-10%)'
-        : '3 cuotas sin interés'
-    }`,
-    `• Total obras/enmarcado: ${formatArs(finalTotalArs)}`,
-    'Quedo atento para confirmar retiro en taller o envío asegurado a mi código postal.',
+    `• Subtotal obras/enmarcado: ${formatArs(subtotalArs)}`,
+    `• Entrega: ${DELIVERY_OPTIONS[deliveryIdx]}`,
+    `• Plazo estimado: ${PRODUCTION_LEAD_TIME}`,
+    'Quedo atento para confirmar disponibilidad, medios de pago y coordinación de entrega.',
   ].join('\n');
 
   const renderThumbnail = (item: CartEntry) => {
@@ -125,13 +127,14 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
       if (art && sz) {
         const fp = calculateWallFootprint(sz);
         const maxCm = Math.max(fp.totalSpanWidthCm, fp.unitExtHeightCm);
-        const thumbPxPerCm = Math.min(0.85, Math.max(0.36, 68 / maxCm));
+        const pxPerCm = Math.min(0.8, Math.max(0.32, 64 / maxCm));
         return (
           <FramedArtworkPreview
             artwork={art}
             size={sz}
             frameId={item.artworkConfig.frameId}
-            pxPerCm={thumbPxPerCm}
+            passepartoutOverrideCm={item.artworkConfig.passepartoutCm}
+            pxPerCm={pxPerCm}
           />
         );
       }
@@ -142,23 +145,19 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
         item.customPreview.outerWidthCm,
         item.customPreview.outerHeightCm
       );
-      const sc = 64 / maxOuter;
+      const sc = 62 / maxOuter;
       const ow = item.customPreview.outerWidthCm * sc;
       const oh = item.customPreview.outerHeightCm * sc;
       const iw = item.customPreview.widthCm * sc;
       const ih = item.customPreview.heightCm * sc;
       return (
-        <svg
-          viewBox="0 0 76 92"
-          style={{ width: '68px', height: '84px' }}
-          aria-hidden="true"
-        >
+        <svg viewBox="0 0 76 92" width="66" height="80" aria-hidden="true">
           <rect
             x={38 - ow / 2}
             y={46 - oh / 2}
             width={ow}
             height={oh}
-            fill="#F2EFE9"
+            fill="#F9F7F2"
             stroke={item.customPreview.woodHex}
             strokeWidth="4"
           />
@@ -182,218 +181,173 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
     <dialog
       ref={dialogRef}
       className="native-dialog cart-dialog"
-      aria-label="Resumen de pedido"
+      aria-labelledby="cart-drawer-title"
       onKeyDown={handleDialogKeyDown}
       onCancel={(e) => {
         e.preventDefault();
         onClose();
       }}
       onClick={(e) => {
-        if (e.target === dialogRef.current) {
-          onClose();
-        }
+        if (e.target === dialogRef.current) onClose();
       }}
     >
-      <aside className="cart-drawer">
-        <div className="modal-topbar">
-          <div>
-            <div className="title-serif-md">
-              Orden de taller ({items.reduce((s, i) => s + i.quantity, 0)})
-            </div>
-          </div>
-          <button type="button" className="modal-close-btn" onClick={onClose}>
-            Cerrar
+      <div className="cart-wrap">
+        <div className="dialog-head">
+          <h2 id="cart-drawer-title" style={{ fontSize: '30px' }}>
+            Carrito
+          </h2>
+          <button
+            type="button"
+            className="icon-btn modal-close-btn"
+            aria-label="Cerrar carrito"
+            onClick={onClose}
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden="true">
+              <path d="m4 4 16 16M4 20 20 4" />
+            </svg>
           </button>
         </div>
 
-        <div className="cart-items-list">
+        <div className="cart-items-scroll">
+          {lastRemoved && (
+            <div className="cart-undo-bar" role="status" aria-live="polite">
+              <span>Se quitó «{lastRemoved.title}».</span>
+              <button
+                type="button"
+                className="text-link"
+                style={{ minHeight: '44px' }}
+                onClick={() => {
+                  onRestoreItem(lastRemoved);
+                  setLastRemoved(null);
+                }}
+              >
+                Deshacer
+              </button>
+            </div>
+          )}
+
           {items.length === 0 ? (
-            <div
-              style={{
-                padding: '28px 18px',
-                border: '1px solid var(--border-hairline)',
-                backgroundColor: 'var(--bg-secondary)',
-                display: 'flex',
-                flexDirection: 'column',
-                gap: '10px',
-              }}
-            >
-              <div style={{ fontWeight: 500 }}>Tu orden está vacía</div>
+            <div style={{ padding: '48px 0' }}>
+              <h3 style={{ fontSize: '28px', marginBottom: '12px' }}>
+                Tu carrito está vacío.
+              </h3>
               <p className="body-copy">
-                Elegí una edición fotográfica del catálogo o cotizá un marco a
-                medida para armar tu pedido de taller.
+                Elegí una obra de la colección para configurar su medida, madera
+                y proporción sobre tu ambiente.
               </p>
             </div>
           ) : (
             items.map((item) => (
-              <div key={item.key} className="cart-item-row">
-                <div className="cart-item-preview-box">
-                  {renderThumbnail(item)}
-                </div>
-
-                <div
-                  style={{
-                    display: 'flex',
-                    flexDirection: 'column',
-                    justifyContent: 'space-between',
-                    gap: '8px',
-                    minWidth: 0,
-                  }}
-                >
-                  <div>
-                    <div
-                      style={{
-                        fontFamily: 'var(--font-serif)',
-                        fontSize: '1.2rem',
-                        fontWeight: 500,
-                        lineHeight: 1.2,
-                      }}
-                    >
-                      {item.title}
-                    </div>
-                    <div className="spec-mono" style={{ marginTop: '4px' }}>
-                      {item.specSummary}
-                    </div>
-                  </div>
-
-                  <div
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                      gap: '8px',
-                      flexWrap: 'wrap',
-                    }}
-                  >
+              <article key={item.key} className="cart-item-row">
+                <div className="cart-thumb-box">{renderThumbnail(item)}</div>
+                <div>
+                  <h3 className="cart-item-title">{item.title}</h3>
+                  <p className="spec-mono">{item.specSummary}</p>
+                  <p className="cart-item-price">
+                    {formatArs(item.unitPriceArs * item.quantity)}
+                  </p>
+                  <div className="cart-item-controls">
                     <div className="qty-stepper">
                       <button
                         type="button"
-                        className="qty-btn"
                         disabled={item.quantity <= 1}
-                        aria-label={`Restar unidad de ${item.title}`}
+                        aria-label={`Restar una unidad de ${item.title}`}
                         onClick={() => onUpdateQty(item.key, -1)}
                       >
                         −
                       </button>
-                      <span
-                        className="spec-mono"
-                        style={{
-                          padding: '0 10px',
-                          color: 'var(--ink-primary)',
-                        }}
-                      >
-                        {item.quantity}
-                      </span>
+                      <span>{item.quantity}</span>
                       <button
                         type="button"
-                        className="qty-btn"
-                        aria-label={`Sumar unidad de ${item.title}`}
+                        disabled={item.quantity >= 99}
+                        aria-label={`Sumar una unidad de ${item.title}`}
                         onClick={() => onUpdateQty(item.key, 1)}
                       >
                         +
                       </button>
                     </div>
-
-                    <div style={{ textAlign: 'right' }}>
-                      <div className="price-mono">
-                        {formatArs(item.unitPriceArs * item.quantity)}
-                      </div>
-                      <button
-                        type="button"
-                        className="cart-remove-btn"
-                        aria-label={`Quitar ${item.title} del pedido`}
-                        onClick={() => onRemoveItem(item.key)}
-                      >
-                        Quitar
-                      </button>
-                    </div>
+                    <button
+                      type="button"
+                      className="text-link"
+                      aria-label={`Quitar ${item.title}`}
+                      onClick={() => {
+                        setLastRemoved(item);
+                        onRemoveItem(item.key);
+                      }}
+                    >
+                      Quitar
+                    </button>
                   </div>
                 </div>
-              </div>
+              </article>
             ))
           )}
         </div>
 
-        {items.length > 0 && (
-          <div
-            style={{
-              borderTop: '1px solid var(--border-hairline)',
-              padding: '18px 20px 22px',
-              backgroundColor: 'var(--bg-secondary)',
-              display: 'flex',
-              flexDirection: 'column',
-              gap: '12px',
-            }}
+        <div className="cart-footer">
+          {items.length > 0 && (
+            <>
+              <label>
+                <span className="field-label">Modalidad de entrega</span>
+                <select
+                  className="select-field"
+                  value={deliveryIdx}
+                  onChange={(e) => setDeliveryIdx(Number(e.target.value))}
+                >
+                  {DELIVERY_OPTIONS.map((opt, idx) => (
+                    <option key={opt} value={idx}>
+                      {opt}
+                    </option>
+                  ))}
+                </select>
+              </label>
+
+              <p className="spec-mono">
+                {isShipping
+                  ? 'Embalaje rígido a medida. El traslado se cotiza según código postal.'
+                  : 'Sin cargo. Coordinamos horario de retiro por WhatsApp.'}
+              </p>
+
+              <div className="cart-total-row">
+                <span className="eyebrow">Subtotal</span>
+                <span aria-live="polite">{formatArs(subtotalArs)}</span>
+              </div>
+
+              <a
+                href={buildWhatsAppUrl(checkoutMessage)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn-primary"
+                onClick={() =>
+                  trackEvent('ContactWhatsApp', {
+                    source: 'cart_checkout',
+                    value: subtotalArs,
+                    items: items.length,
+                  })
+                }
+              >
+                <span>Finalizar pedido por WhatsApp</span>
+                <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden="true">
+                  <path d="M3 17 17 3M4 3h13v13" />
+                </svg>
+              </a>
+
+              <p className="spec-mono">
+                El taller confirma valores, medios de pago y plazo ({PRODUCTION_LEAD_TIME}) antes de abonar.
+              </p>
+            </>
+          )}
+
+          <button
+            type="button"
+            className="text-link"
+            style={{ alignSelf: 'center' }}
+            onClick={onClose}
           >
-            <div className="option-grid-2">
-              <button
-                type="button"
-                aria-pressed={paymentMode === 'transferencia'}
-                className={`option-tile ${
-                  paymentMode === 'transferencia' ? 'is-selected' : ''
-                }`}
-                onClick={() => setPaymentMode('transferencia')}
-              >
-                <span className="option-tile-title">Transferencia (−10%)</span>
-                <span className="option-tile-sub">Precio directo taller</span>
-              </button>
-              <button
-                type="button"
-                aria-pressed={paymentMode === 'cuotas'}
-                className={`option-tile ${
-                  paymentMode === 'cuotas' ? 'is-selected' : ''
-                }`}
-                onClick={() => setPaymentMode('cuotas')}
-              >
-                <span className="option-tile-title">3 Cuotas sin interés</span>
-                <span className="option-tile-sub">Tarjetas bancarias</span>
-              </button>
-            </div>
-
-            <div
-              style={{
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'baseline',
-                gap: '12px',
-              }}
-            >
-              <div>
-                <div style={{ fontSize: '13px', fontWeight: 500 }}>
-                  Total obras y enmarcado
-                </div>
-                <div className="spec-mono">{PRODUCTION_LEAD_TIME}</div>
-              </div>
-              <div
-                style={{
-                  fontFamily: 'var(--font-mono)',
-                  fontSize: '22px',
-                  fontWeight: 500,
-                  whiteSpace: 'nowrap',
-                  fontVariantNumeric: 'tabular-nums',
-                }}
-              >
-                {formatArs(finalTotalArs)}
-              </div>
-            </div>
-
-            <p className="spec-mono" style={{ margin: 0 }}>
-              Sin cobro automático: al enviar confirmamos retiro sin cargo en
-              CABA o costo de flete asegurado / cajón rígido MDF a tu localidad.
-            </p>
-
-            <a
-              href={buildWhatsAppUrl(checkoutMessage)}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="btn-primary"
-              style={{ width: '100%' }}
-            >
-              Finalizar pedido por WhatsApp
-            </a>
-          </div>
-        )}
-      </aside>
+            Seguir viendo obras
+          </button>
+        </div>
+      </div>
     </dialog>
   );
 };

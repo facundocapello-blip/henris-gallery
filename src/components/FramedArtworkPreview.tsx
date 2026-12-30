@@ -4,7 +4,10 @@ import {
   FrameOptionId,
   SizeVariant,
   calculateWallFootprint,
+  formatCm,
 } from '../data/artworks';
+
+export type LightDirection = 'none' | 'left' | 'top' | 'right';
 
 interface FramedArtworkPreviewProps {
   artwork: Artwork;
@@ -12,8 +15,14 @@ interface FramedArtworkPreviewProps {
   frameId: FrameOptionId;
   /** Escala en px por cada cm real */
   pxPerCm: number;
+  /** Override opcional del passepartout (usado en Simulador Pro) */
+  passepartoutOverrideCm?: number;
   /** Mostrar cotas técnicas en cm alrededor de la obra */
   showTechnicalCotas?: boolean;
+  /** Dirección de la luz para proyectar sombra física de caja 3 cm en simulador */
+  lightDirection?: LightDirection;
+  /** Ajuste de luz ambiente sobre la obra (0.75 a 1.15) */
+  ambientBrightness?: number;
 }
 
 export const FramedArtworkPreview: React.FC<FramedArtworkPreviewProps> = ({
@@ -21,21 +30,28 @@ export const FramedArtworkPreview: React.FC<FramedArtworkPreviewProps> = ({
   size,
   frameId,
   pxPerCm,
+  passepartoutOverrideCm,
   showTechnicalCotas = false,
+  lightDirection = 'none',
+  ambientBrightness = 1,
 }) => {
   const footprint = calculateWallFootprint(size);
+  const effectiveMatCm =
+    passepartoutOverrideCm !== undefined
+      ? passepartoutOverrideCm
+      : size.passepartoutCm;
 
-  const unitWidthPx = Math.max(36, footprint.unitExtWidthCm * pxPerCm);
-  const unitHeightPx = Math.max(48, footprint.unitExtHeightCm * pxPerCm);
-  const gapPx = size.panels > 1 ? Math.max(4, size.gapCm * pxPerCm) : 0;
-  const mouldingPx = Math.max(3, Math.round(1.8 * pxPerCm));
-  const matPaddingPx = Math.max(4, Math.round(size.passepartoutCm * pxPerCm));
+  const unitWidthPx = Math.max(24, footprint.unitExtWidthCm * pxPerCm);
+  const unitHeightPx = Math.max(30, footprint.unitExtHeightCm * pxPerCm);
+  const gapPx = size.panels > 1 ? Math.max(3, size.gapCm * pxPerCm) : 0;
+  const mouldingPx = Math.max(2, Math.round(1.8 * pxPerCm));
+  const matPaddingPx =
+    effectiveMatCm <= 0 ? 0 : Math.max(2, Math.round(effectiveMatCm * pxPerCm));
 
-  const panelsArray = Array.from({ length: size.panels }, (_, idx) => {
-    const plateSrc =
-      artwork.images.plates[idx] ?? artwork.images.plates[0];
-    return { idx, plateSrc };
-  });
+  const panelsArray = Array.from({ length: size.panels }, (_, idx) => ({
+    idx,
+    plateSrc: artwork.images.plates[idx] ?? artwork.images.plates[0],
+  }));
 
   const frameClass =
     frameId === 'petiribi'
@@ -43,6 +59,24 @@ export const FramedArtworkPreview: React.FC<FramedArtworkPreviewProps> = ({
       : frameId === 'roble'
       ? 'frame-roble'
       : 'frame-negro';
+
+  // Sombra física proyectada de marco caja de 3 cm dentro del simulador de pared
+  const shadowOffset = Math.max(3, Math.round(2.4 * pxPerCm));
+  const shadowBlur = Math.max(5, Math.round(3.6 * pxPerCm));
+  const dropShadowFilter =
+    lightDirection === 'left'
+      ? `drop-shadow(${shadowOffset}px ${Math.round(shadowOffset * 0.7)}px ${shadowBlur}px rgba(20, 18, 15, 0.34))`
+      : lightDirection === 'right'
+      ? `drop-shadow(${-shadowOffset}px ${Math.round(shadowOffset * 0.7)}px ${shadowBlur}px rgba(20, 18, 15, 0.34))`
+      : lightDirection === 'top'
+      ? `drop-shadow(0px ${shadowOffset}px ${shadowBlur}px rgba(20, 18, 15, 0.34))`
+      : '';
+
+  const brightnessFilter =
+    ambientBrightness !== 1 ? `brightness(${ambientBrightness.toFixed(2)})` : '';
+  const combinedFilter = [dropShadowFilter, brightnessFilter]
+    .filter(Boolean)
+    .join(' ');
 
   return (
     <div
@@ -61,38 +95,20 @@ export const FramedArtworkPreview: React.FC<FramedArtworkPreviewProps> = ({
             alignItems: 'center',
             gap: '8px',
             fontFamily: 'var(--font-mono)',
-            fontSize: '11px',
+            fontSize: '12px',
             color: 'var(--ink-secondary)',
           }}
         >
-          <span
-            style={{
-              height: '7px',
-              borderLeft: '1px solid var(--ink-secondary)',
-            }}
-          />
-          <span
-            style={{
-              flex: 1,
-              borderTop: '1px solid var(--ink-secondary)',
-            }}
-          />
+          <span style={{ height: '7px', borderLeft: '1px solid var(--ink-secondary)' }} />
+          <span style={{ flex: 1, borderTop: '1px solid var(--ink-secondary)' }} />
           <span style={{ whiteSpace: 'nowrap', color: 'var(--ink-primary)' }}>
-            {footprint.totalSpanWidthCm} cm ancho total
-            {size.panels > 1 ? ` (${size.panels} pzas · calle ${size.gapCm} cm)` : ''}
+            {formatCm(footprint.totalSpanWidthCm)} cm
+            {size.panels > 1
+              ? ` (${size.panels} piezas · calle ${size.gapCm} cm)`
+              : ''}
           </span>
-          <span
-            style={{
-              flex: 1,
-              borderTop: '1px solid var(--ink-secondary)',
-            }}
-          />
-          <span
-            style={{
-              height: '7px',
-              borderRight: '1px solid var(--ink-secondary)',
-            }}
-          />
+          <span style={{ flex: 1, borderTop: '1px solid var(--ink-secondary)' }} />
+          <span style={{ height: '7px', borderRight: '1px solid var(--ink-secondary)' }} />
         </div>
       )}
 
@@ -101,6 +117,7 @@ export const FramedArtworkPreview: React.FC<FramedArtworkPreviewProps> = ({
           className="framed-assembly-row"
           style={{
             gap: `${gapPx}px`,
+            filter: combinedFilter || undefined,
           }}
         >
           {panelsArray.map((panel) => (
@@ -134,47 +151,25 @@ export const FramedArtworkPreview: React.FC<FramedArtworkPreviewProps> = ({
               alignItems: 'center',
               justifyContent: 'space-between',
               fontFamily: 'var(--font-mono)',
-              fontSize: '11px',
+              fontSize: '12px',
               color: 'var(--ink-primary)',
             }}
           >
-            <span
-              style={{
-                width: '7px',
-                borderTop: '1px solid var(--ink-secondary)',
-              }}
-            />
-            <div
-              style={{
-                flex: 1,
-                borderLeft: '1px solid var(--ink-secondary)',
-                margin: '4px 0',
-              }}
-            />
+            <span style={{ width: '7px', borderTop: '1px solid var(--ink-secondary)' }} />
+            <div style={{ flex: 1, borderLeft: '1px solid var(--ink-secondary)', margin: '4px 0' }} />
             <span style={{ whiteSpace: 'nowrap', padding: '2px 0' }}>
-              {footprint.unitExtHeightCm} cm
+              {formatCm(footprint.unitExtHeightCm)} cm
             </span>
-            <div
-              style={{
-                flex: 1,
-                borderLeft: '1px solid var(--ink-secondary)',
-                margin: '4px 0',
-              }}
-            />
-            <span
-              style={{
-                width: '7px',
-                borderBottom: '1px solid var(--ink-secondary)',
-              }}
-            />
+            <div style={{ flex: 1, borderLeft: '1px solid var(--ink-secondary)', margin: '4px 0' }} />
+            <span style={{ width: '7px', borderBottom: '1px solid var(--ink-secondary)' }} />
           </div>
         )}
       </div>
 
       {showTechnicalCotas && (
-        <div className="spec-mono" style={{ textAlign: 'center', fontSize: '11px' }}>
+        <div className="spec-mono" style={{ textAlign: 'center' }}>
           Hoja {size.panelWidthCm}×{size.panelHeightCm} cm · Passepartout{' '}
-          {size.passepartoutCm} cm · Perfil macizo 1,8 × 3,0 cm
+          {effectiveMatCm} cm · Frente varilla 1,8 cm
         </div>
       )}
     </div>

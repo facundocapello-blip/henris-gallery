@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { CatalogCategory } from '../data/artworks';
 
 interface HeaderProps {
@@ -17,6 +17,25 @@ export const Header: React.FC<HeaderProps> = ({
   onScrollToSection,
 }) => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const headerRef = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMobileMenuOpen(false);
+    };
+    const onClickOutside = (e: MouseEvent) => {
+      if (headerRef.current && !headerRef.current.contains(e.target as Node)) {
+        setMobileMenuOpen(false);
+      }
+    };
+    document.addEventListener('keydown', onKey);
+    document.addEventListener('click', onClickOutside);
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      document.removeEventListener('click', onClickOutside);
+    };
+  }, [mobileMenuOpen]);
 
   const handleNavCatalog = (category: CatalogCategory) => {
     setMobileMenuOpen(false);
@@ -29,16 +48,34 @@ export const Header: React.FC<HeaderProps> = ({
   };
 
   return (
-    <header className="site-header">
+    <header ref={headerRef} className="site-header">
+      <a href="#colecciones" className="skip-link">
+        Ir al catálogo
+      </a>
       <div className="header-inner">
+        <button
+          type="button"
+          className="icon-btn mobile-menu-btn"
+          aria-expanded={mobileMenuOpen}
+          aria-controls="mobile-nav-drawer"
+          aria-label={mobileMenuOpen ? 'Cerrar menú' : 'Abrir menú'}
+          onClick={() => setMobileMenuOpen((prev) => !prev)}
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden="true">
+            {mobileMenuOpen ? (
+              <path d="M5 5l14 14M5 19L19 5" />
+            ) : (
+              <path d="M2 8h20M2 16h20" />
+            )}
+          </svg>
+        </button>
+
         <a
           href="#inicio"
           className="brand-wordmark"
           onClick={(e) => {
             e.preventDefault();
-            const reduce = window.matchMedia(
-              '(prefers-reduced-motion: reduce)'
-            ).matches;
+            const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
             window.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' });
             setMobileMenuOpen(false);
           }}
@@ -56,18 +93,14 @@ export const Header: React.FC<HeaderProps> = ({
           </button>
           <button
             type="button"
-            className={`nav-link ${
-              activeCategory === 'Dípticos' ? 'is-active' : ''
-            }`}
+            className={`nav-link ${activeCategory === 'Dípticos' ? 'is-active' : ''}`}
             onClick={() => handleNavCatalog('Dípticos')}
           >
             Dípticos
           </button>
           <button
             type="button"
-            className={`nav-link ${
-              activeCategory === 'Gran Formato' ? 'is-active' : ''
-            }`}
+            className={`nav-link ${activeCategory === 'Gran Formato' ? 'is-active' : ''}`}
             onClick={() => handleNavCatalog('Gran Formato')}
           >
             Gran Formato
@@ -88,75 +121,46 @@ export const Header: React.FC<HeaderProps> = ({
           </button>
         </nav>
 
-        <div className="header-actions">
-          <button
-            type="button"
-            className="cart-trigger"
-            onClick={onOpenCart}
-            aria-label={`Abrir carrito con ${cartCount} ${
-              cartCount === 1 ? 'pieza' : 'piezas'
-            }`}
-          >
-            <span>Carrito ({cartCount})</span>
-          </button>
-
-          <button
-            type="button"
-            className="mobile-menu-trigger"
-            onClick={() => setMobileMenuOpen((prev) => !prev)}
-            aria-expanded={mobileMenuOpen}
-            aria-controls="mobile-nav-drawer"
-          >
-            {mobileMenuOpen ? 'Cerrar' : 'Menú'}
-          </button>
-        </div>
+        <button
+          type="button"
+          className="cart-trigger"
+          aria-haspopup="dialog"
+          aria-label={`Carrito (${cartCount})`}
+          onClick={onOpenCart}
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.35" aria-hidden="true">
+            <path d="M3.5 7.2h17l.8 14.3H2.7ZM8.3 10V5.9a3.7 3.7 0 1 1 7.4 0V10" />
+          </svg>
+          <span className="cart-label-word">Carrito</span>
+          <span className="cart-count-mono">({cartCount})</span>
+        </button>
       </div>
 
       {mobileMenuOpen && (
         <nav
           id="mobile-nav-drawer"
-          className="mobile-nav-panel"
+          className="mobile-nav-drawer"
           aria-label="Navegación móvil"
         >
-          <button
-            type="button"
-            className="mobile-nav-link"
-            onClick={() => handleNavCatalog('Todas')}
-          >
+          <button type="button" onClick={() => handleNavCatalog('Todas')}>
             <span>Colecciones</span>
-            <span className="spec-mono">6 series</span>
+            <span className="spec-mono">06 series</span>
           </button>
-          <button
-            type="button"
-            className="mobile-nav-link"
-            onClick={() => handleNavCatalog('Dípticos')}
-          >
+          <button type="button" onClick={() => handleNavCatalog('Dípticos')}>
             <span>Dípticos y Trípticos</span>
-            <span className="spec-mono">Living 2,00–2,60 m</span>
+            <span className="spec-mono">Living</span>
           </button>
-          <button
-            type="button"
-            className="mobile-nav-link"
-            onClick={() => handleNavCatalog('Gran Formato')}
-          >
+          <button type="button" onClick={() => handleNavCatalog('Gran Formato')}>
             <span>Gran Formato</span>
             <span className="spec-mono">+100 cm</span>
           </button>
-          <button
-            type="button"
-            className="mobile-nav-link"
-            onClick={() => handleNavSection('enmarcado-a-medida')}
-          >
+          <button type="button" onClick={() => handleNavSection('enmarcado-a-medida')}>
             <span>Enmarcado a Medida</span>
-            <span className="spec-mono">Cotizador taller</span>
+            <span className="spec-mono">Cotizador</span>
           </button>
-          <button
-            type="button"
-            className="mobile-nav-link"
-            onClick={() => handleNavSection('probalo-en-tu-pared')}
-          >
+          <button type="button" onClick={() => handleNavSection('probalo-en-tu-pared')}>
             <span>Probalo en tu Pared</span>
-            <span className="spec-mono">Escala real</span>
+            <span className="spec-mono">Simulador</span>
           </button>
         </nav>
       )}

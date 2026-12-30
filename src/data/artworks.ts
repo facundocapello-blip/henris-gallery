@@ -22,17 +22,18 @@ export interface SizeVariant {
   gapCm: number;
   /** Margen de passepartout en cm */
   passepartoutCm: number;
-  /** Precio base en ARS con marco madera maciza y vidrio float 2mm */
+  /** Precio base en ARS en el marco por defecto de la obra y vidrio Float 2 mm */
   basePriceArs: number;
 }
 
 export interface Artwork {
   id: string;
   code: string;
+  indexLabel: string;
   title: string;
   seriesNote: string;
   categories: Exclude<CatalogCategory, 'Todas'>[];
-  /** Ritmo editorial en grilla de 3 columnas: 'featured' ocupa 2 columnas, 'vertical' ocupa 1 columna */
+  /** Ritmo editorial en grilla de máximo 3 columnas: 'featured' ocupa 2 columnas, 'vertical' ocupa 1 columna */
   editorialLayout: 'featured' | 'vertical';
   badgeLabel: string;
   specLine: string;
@@ -43,10 +44,12 @@ export interface Artwork {
   defaultGlassId: GlassOptionId;
   images: {
     ambiente: string;
+    ambienteWidth: number;
+    ambienteHeight: number;
     detallePetiribi: string;
     detalleRoble: string;
     detalleNegro: string;
-    /** Placas ortográficas de la fotografía para vista frontal técnica y probador de pared */
+    /** Placas ortográficas de la fotografía para vista frontal técnica y simulador de pared */
     plates: string[];
   };
   sizes: SizeVariant[];
@@ -58,12 +61,14 @@ export interface FrameOption {
   shortLabel: string;
   profileSpec: string;
   swatchHex: string;
+  woodGrainHex: string;
   priceMultiplier: number;
 }
 
 export interface GlassOption {
   id: GlassOptionId;
   label: string;
+  shortLabel: string;
   spec: string;
   priceDeltaPerM2Ars: number;
 }
@@ -75,10 +80,16 @@ export interface FurniturePreset {
   heightCm: number;
 }
 
-/** Número oficial de WhatsApp de consulta y taller (editable en un solo punto) */
-export const GALLERY_WHATSAPP = '5491158429100';
-export const GALLERY_INSTAGRAM = 'https://instagram.com/henrisgallery';
+/** Datos oficiales de Henris Gallery (editables en un solo punto) */
+export const GALLERY_WHATSAPP = '5491178901017';
+export const GALLERY_INSTAGRAM = 'https://www.instagram.com/henrisgallery/';
+export const GALLERY_EMAIL = 'info@henrisgallery.com';
+export const GALLERY_ADDRESS = 'Juncal 774, Buenos Aires, Argentina';
 export const PRODUCTION_LEAD_TIME = '7 a 10 días hábiles de taller';
+
+export const HERO_MEDIA_SRC = './images/hero-living-horizontal.webp';
+export const CRAFT_PAPER_SRC = './images/oficio-papel-310g.webp';
+export const WALL_EMPTY_ROOM_SRC = './images/pared-vacia-consola.webp';
 
 export const FRAME_OPTIONS: FrameOption[] = [
   {
@@ -87,22 +98,25 @@ export const FRAME_OPTIONS: FrameOption[] = [
     shortLabel: 'Petiribí Natural',
     profileSpec: 'Frente 1,8 cm · Profundidad caja 3,0 cm · Veta tostada',
     swatchHex: '#7B5B3E',
+    woodGrainHex: '#63462D',
     priceMultiplier: 1.0,
   },
   {
     id: 'roble',
-    label: 'Roble Natural',
+    label: 'Roble Natural Caja 3 cm',
     shortLabel: 'Roble Natural',
     profileSpec: 'Frente 1,8 cm · Profundidad caja 3,0 cm · Tono miel mineral',
-    swatchHex: '#A68967',
+    swatchHex: '#A98A63',
+    woodGrainHex: '#8E714C',
     priceMultiplier: 1.04,
   },
   {
     id: 'negro',
-    label: 'Varilla Negro Mate',
-    shortLabel: 'Varilla Negro Mate',
+    label: 'Varilla Chata Negro Mate',
+    shortLabel: 'Negro Mate',
     profileSpec: 'Madera maciza laqueada a poro cerrado · Frente 1,8 × 3,0 cm',
-    swatchHex: '#1B1B19',
+    swatchHex: '#1D1D1A',
+    woodGrainHex: '#11110F',
     priceMultiplier: 0.96,
   },
 ];
@@ -110,13 +124,15 @@ export const FRAME_OPTIONS: FrameOption[] = [
 export const GLASS_OPTIONS: GlassOption[] = [
   {
     id: 'float',
-    label: 'Vidrio Float 2mm',
+    label: 'Vidrio Float 2 mm (incluido)',
+    shortLabel: 'Float 2 mm',
     spec: 'Cristal óptico incoloro pulido sin distorsión',
     priceDeltaPerM2Ars: 0,
   },
   {
     id: 'museo',
     label: 'Vidrio Antireflejo Museo',
+    shortLabel: 'Antireflejo Museo',
     spec: 'Reflejo residual <1% · Filtro UV 70% para ventanales directos',
     priceDeltaPerM2Ars: 68000,
   },
@@ -155,24 +171,27 @@ export const ARTWORKS: Artwork[] = [
   {
     id: 'serie-costa-01-02',
     code: 'HG-CS-0102',
-    title: 'Serie Costa 01–02 — Díptico',
-    seriesNote: 'Acantilados del Pacífico Sur · Registro analógico digitalizado',
-    categories: ['Dípticos', 'Costa B&N', 'Gran Formato'],
+    indexLabel: 'Obra 01',
+    title: 'Serie Costa 01–02 (Díptico)',
+    seriesNote: 'Acantilados del Pacífico Sur · Edición Fine Art B&N',
+    categories: ['Dípticos', 'Gran Formato', 'Costa B&N'],
     editorialLayout: 'featured',
     badgeLabel: 'Díptico · 2 Piezas',
-    specLine: 'Papel algodón 310g · Marco Petiribí · Vidrio antireflejo · 2 × 70×100 cm',
+    specLine: '2 × 70×100 cm · Marco caja Petiribí 3 cm · Papel algodón 310g',
     curatorialDescription:
-      'Par continuo tomado con diferencia de 18 minutos desde el mismo eje costero. El horizonte compartido sostiene paredes principales sobre sillones de 2,00 a 2,60 m sin recargar el plano.',
-    paperSpec: 'Hahnemühle Photo Rag 310g · 100% algodón libre de ácido',
+      'Par continuo tomado desde el mismo eje costero. El horizonte compartido sostiene paredes principales sobre sillones de 2,00 a 2,60 m con proporción equilibrada.',
+    paperSpec: 'Papel 100% algodón 310g · Tintas pigmentadas de archivo',
     defaultSizeId: 'diptico-70x100',
     defaultFrameId: 'petiribi',
-    defaultGlassId: 'museo',
+    defaultGlassId: 'float',
     images: {
-      ambiente: './images/costa-01-02-ambiente.jpg',
-      detallePetiribi: './images/detalle-esquina-petiribi.jpg',
-      detalleRoble: './images/detalle-esquina-roble.jpg',
-      detalleNegro: './images/detalle-esquina-negro-mate.jpg',
-      plates: ['./images/plate-costa-01.jpg', './images/plate-costa-02.jpg'],
+      ambiente: './images/hero-living-horizontal.webp',
+      ambienteWidth: 1536,
+      ambienteHeight: 1024,
+      detallePetiribi: './images/detalle-esquina-petiribi.webp',
+      detalleRoble: './images/detalle-esquina-roble.webp',
+      detalleNegro: './images/detalle-esquina-negro-mate.webp',
+      plates: ['./images/plate-costa-01.webp', './images/plate-costa-02.webp'],
     },
     sizes: [
       {
@@ -183,7 +202,7 @@ export const ARTWORKS: Artwork[] = [
         panelHeightCm: 70,
         gapCm: 7,
         passepartoutCm: 5,
-        basePriceArs: 285000,
+        basePriceArs: 326000,
       },
       {
         id: 'diptico-60x90',
@@ -193,7 +212,7 @@ export const ARTWORKS: Artwork[] = [
         panelHeightCm: 90,
         gapCm: 8,
         passepartoutCm: 6,
-        basePriceArs: 365000,
+        basePriceArs: 408500,
       },
       {
         id: 'diptico-70x100',
@@ -203,7 +222,7 @@ export const ARTWORKS: Artwork[] = [
         panelHeightCm: 100,
         gapCm: 8,
         passepartoutCm: 7,
-        basePriceArs: 430000,
+        basePriceArs: 485000,
       },
       {
         id: 'diptico-85x120',
@@ -213,31 +232,34 @@ export const ARTWORKS: Artwork[] = [
         panelHeightCm: 120,
         gapCm: 10,
         passepartoutCm: 8,
-        basePriceArs: 575000,
+        basePriceArs: 610000,
       },
     ],
   },
   {
     id: 'serie-brutalismo-04',
     code: 'HG-BR-004',
+    indexLabel: 'Obra 02',
     title: 'Serie Brutalismo 04',
     seriesNote: 'Hormigón visto y luz cenital · Buenos Aires',
     categories: ['Arquitectura'],
     editorialLayout: 'vertical',
     badgeLabel: 'Edición Archivo',
-    specLine: 'Papel algodón 310g · Caja Roble Natural 3 cm · Vidrio antireflejo · 70×100 cm',
+    specLine: '70×100 cm · Caja Roble Natural 3 cm · Passepartout 6 cm',
     curatorialDescription:
-      'Estudio de encofrado de tablas y sombra rasante de mediodía. La tinta pigmentada mate reproduce la textura mineral del hormigón sin velo ni reflejo especular.',
-    paperSpec: 'Papel 100% algodón 310g · Tintas pigmentadas de 11 colores',
+      'Estudio de encofrado de tablas y sombra rasante de mediodía. La tinta pigmentada mate reproduce la textura mineral del hormigón sin brillo plástico.',
+    paperSpec: 'Papel 100% algodón 310g · Tintas pigmentadas minerales',
     defaultSizeId: '70x100',
     defaultFrameId: 'roble',
     defaultGlassId: 'float',
     images: {
-      ambiente: './images/brutalismo-04-ambiente.jpg',
-      detallePetiribi: './images/detalle-esquina-petiribi.jpg',
-      detalleRoble: './images/detalle-esquina-roble.jpg',
-      detalleNegro: './images/detalle-esquina-negro-mate.jpg',
-      plates: ['./images/plate-brutalismo-04.jpg'],
+      ambiente: './images/brutalismo-04-ambiente.webp',
+      ambienteWidth: 864,
+      ambienteHeight: 1152,
+      detallePetiribi: './images/detalle-esquina-petiribi.webp',
+      detalleRoble: './images/detalle-esquina-roble.webp',
+      detalleNegro: './images/detalle-esquina-negro-mate.webp',
+      plates: ['./images/plate-brutalismo-04.webp'],
     },
     sizes: [
       {
@@ -248,7 +270,7 @@ export const ARTWORKS: Artwork[] = [
         panelHeightCm: 70,
         gapCm: 0,
         passepartoutCm: 5,
-        basePriceArs: 158000,
+        basePriceArs: 155000,
       },
       {
         id: '60x90',
@@ -258,7 +280,7 @@ export const ARTWORKS: Artwork[] = [
         panelHeightCm: 90,
         gapCm: 0,
         passepartoutCm: 6,
-        basePriceArs: 198000,
+        basePriceArs: 194000,
       },
       {
         id: '70x100',
@@ -268,7 +290,7 @@ export const ARTWORKS: Artwork[] = [
         panelHeightCm: 100,
         gapCm: 0,
         passepartoutCm: 6,
-        basePriceArs: 235000,
+        basePriceArs: 230000,
       },
       {
         id: '100x140',
@@ -278,31 +300,34 @@ export const ARTWORKS: Artwork[] = [
         panelHeightCm: 140,
         gapCm: 0,
         passepartoutCm: 8,
-        basePriceArs: 368000,
+        basePriceArs: 360000,
       },
     ],
   },
   {
     id: 'serie-espiral-02',
     code: 'HG-ES-002',
+    indexLabel: 'Obra 03',
     title: 'Serie Espiral 02',
     seriesNote: 'Geometría helicoidal en hormigón armado',
     categories: ['Arquitectura'],
     editorialLayout: 'vertical',
     badgeLabel: 'Arquitectura',
-    specLine: 'Papel algodón 310g · Caja Roble Natural · Passepartout biselado · 60×90 cm',
+    specLine: '60×90 cm · Caja Roble Natural · Passepartout algodón 6 cm',
     curatorialDescription:
-      'Contrapicado arquitectónico donde la curva continua del hormigón equilibra ambientes rectilíneos. Montada con passepartout libre de ácido de corte a 45°.',
+      'Contrapicado arquitectónico donde la curva continua del hormigón equilibra ambientes rectilíneos. Montada con passepartout libre de ácido biselado a 45°.',
     paperSpec: 'Papel 100% algodón 310g · Passepartout museo pH neutro',
     defaultSizeId: '60x90',
     defaultFrameId: 'roble',
     defaultGlassId: 'float',
     images: {
-      ambiente: './images/espiral-02-ambiente.jpg',
-      detallePetiribi: './images/detalle-esquina-petiribi.jpg',
-      detalleRoble: './images/detalle-esquina-roble.jpg',
-      detalleNegro: './images/detalle-esquina-negro-mate.jpg',
-      plates: ['./images/plate-espiral-02.jpg'],
+      ambiente: './images/espiral-02-ambiente.webp',
+      ambienteWidth: 864,
+      ambienteHeight: 1152,
+      detallePetiribi: './images/detalle-esquina-petiribi.webp',
+      detalleRoble: './images/detalle-esquina-roble.webp',
+      detalleNegro: './images/detalle-esquina-negro-mate.webp',
+      plates: ['./images/plate-espiral-02.webp'],
     },
     sizes: [
       {
@@ -313,7 +338,7 @@ export const ARTWORKS: Artwork[] = [
         panelHeightCm: 70,
         gapCm: 0,
         passepartoutCm: 5,
-        basePriceArs: 158000,
+        basePriceArs: 155500,
       },
       {
         id: '60x90',
@@ -323,7 +348,7 @@ export const ARTWORKS: Artwork[] = [
         panelHeightCm: 90,
         gapCm: 0,
         passepartoutCm: 6,
-        basePriceArs: 196000,
+        basePriceArs: 195000,
       },
       {
         id: '70x100',
@@ -333,7 +358,7 @@ export const ARTWORKS: Artwork[] = [
         panelHeightCm: 100,
         gapCm: 0,
         passepartoutCm: 7,
-        basePriceArs: 235000,
+        basePriceArs: 231500,
       },
       {
         id: '100x140',
@@ -343,56 +368,59 @@ export const ARTWORKS: Artwork[] = [
         panelHeightCm: 140,
         gapCm: 0,
         passepartoutCm: 8,
-        basePriceArs: 365000,
+        basePriceArs: 362500,
       },
     ],
   },
   {
     id: 'serie-niebla-austral-01',
     code: 'HG-NA-001',
+    indexLabel: 'Obra 04',
     title: 'Serie Niebla Austral 01',
-    seriesNote: 'Litoral patagónico en marea baja · Exposición larga',
+    seriesNote: 'Litoral patagónico en marea baja · Formato apaisado',
     categories: ['Gran Formato', 'Costa B&N'],
     editorialLayout: 'featured',
     badgeLabel: 'Gran Formato · +100 cm',
-    specLine: 'Papel algodón 310g · Varilla Chata Negro Mate · Vidrio antireflejo · 120×90 cm',
+    specLine: '120×90 cm · Varilla chata Negro Mate · Papel algodón 310g',
     curatorialDescription:
-      'Pieza apaisada de gran escala pensada como único punto focal sobre consolas de entrada, aparadores bajos o respaldos de cama. El passepartout ancho respira sobre la bruma marina.',
-    paperSpec: 'Hahnemühle Photo Rag 310g · Montaje rígido libre de ácido',
+      'Pieza apaisada de gran escala pensada como único punto focal sobre consolas de entrada, aparadores bajos o respaldos de cama.',
+    paperSpec: 'Papel 100% algodón 310g · Montaje rígido libre de ácido',
     defaultSizeId: '120x90',
     defaultFrameId: 'negro',
-    defaultGlassId: 'museo',
+    defaultGlassId: 'float',
     images: {
-      ambiente: './images/niebla-austral-01-ambiente.jpg',
-      detallePetiribi: './images/detalle-esquina-petiribi.jpg',
-      detalleRoble: './images/detalle-esquina-roble.jpg',
-      detalleNegro: './images/detalle-esquina-negro-mate.jpg',
-      plates: ['./images/plate-niebla-01.jpg'],
+      ambiente: './images/niebla-austral-01-ambiente.webp',
+      ambienteWidth: 895,
+      ambienteHeight: 1120,
+      detallePetiribi: './images/detalle-esquina-petiribi.webp',
+      detalleRoble: './images/detalle-esquina-roble.webp',
+      detalleNegro: './images/detalle-esquina-negro-mate.webp',
+      plates: ['./images/plate-niebla-01.webp'],
     },
     sizes: [
       {
         id: '70x50',
-        label: '70×50 cm',
+        label: '70×50 cm (apaisada)',
         panels: 1,
         panelWidthCm: 70,
         panelHeightCm: 50,
         gapCm: 0,
         passepartoutCm: 6,
-        basePriceArs: 162000,
+        basePriceArs: 158000,
       },
       {
         id: '90x60',
-        label: '90×60 cm',
+        label: '90×60 cm (apaisada)',
         panels: 1,
         panelWidthCm: 90,
         panelHeightCm: 60,
         gapCm: 0,
         passepartoutCm: 7,
-        basePriceArs: 204000,
+        basePriceArs: 198000,
       },
       {
         id: '120x90',
-        label: '120×90 cm',
+        label: '120×90 cm (apaisada)',
         panels: 1,
         panelWidthCm: 120,
         panelHeightCm: 90,
@@ -402,40 +430,43 @@ export const ARTWORKS: Artwork[] = [
       },
       {
         id: '140x100',
-        label: '140×100 cm',
+        label: '140×100 cm (apaisada)',
         panels: 1,
         panelWidthCm: 140,
         panelHeightCm: 100,
         gapCm: 0,
         passepartoutCm: 9,
-        basePriceArs: 372000,
+        basePriceArs: 368000,
       },
     ],
   },
   {
     id: 'triptico-hormigon-01-03',
     code: 'HG-TH-0103',
+    indexLabel: 'Obra 05',
     title: 'Tríptico Hormigón 01–03',
     seriesNote: 'Secuencia arquitectónica en tres tiempos: curva, bóveda y escalera',
-    categories: ['Dípticos', 'Arquitectura', 'Gran Formato'],
+    categories: ['Dípticos', 'Gran Formato', 'Arquitectura'],
     editorialLayout: 'featured',
     badgeLabel: 'Tríptico · 3 Piezas',
-    specLine: 'Papel algodón 310g · Marco Petiribí Natural · Vidrio float 2mm · 3 × 50×70 cm',
+    specLine: '3 × 50×70 cm · Marco caja Petiribí 3 cm · Papel algodón 310g',
     curatorialDescription:
-      'Tres registros complementarios de arquitectura brutalista diseñados para circulaciones largas, comedores o bancos de travertino. Cada marco se fabrica del mismo tablón de Petiribí para asegurar continuidad de veta.',
-    paperSpec: 'Papel 100% algodón 310g · Tablón hermanado de Petiribí estacionado',
+      'Tres registros complementarios de arquitectura brutalista para circulaciones largas o comedores. Cada marco se corta del mismo tablón de Petiribí para mantener continuidad de veta.',
+    paperSpec: 'Papel 100% algodón 310g · Tablón hermanado de Petiribí',
     defaultSizeId: 'triptico-50x70',
     defaultFrameId: 'petiribi',
     defaultGlassId: 'float',
     images: {
-      ambiente: './images/hormigon-01-03-ambiente.jpg',
-      detallePetiribi: './images/detalle-esquina-petiribi.jpg',
-      detalleRoble: './images/detalle-esquina-roble.jpg',
-      detalleNegro: './images/detalle-esquina-negro-mate.jpg',
+      ambiente: './images/hormigon-01-03-ambiente.webp',
+      ambienteWidth: 895,
+      ambienteHeight: 1120,
+      detallePetiribi: './images/detalle-esquina-petiribi.webp',
+      detalleRoble: './images/detalle-esquina-roble.webp',
+      detalleNegro: './images/detalle-esquina-negro-mate.webp',
       plates: [
-        './images/plate-hormigon-01.jpg',
-        './images/plate-hormigon-02.jpg',
-        './images/plate-hormigon-03.jpg',
+        './images/plate-hormigon-01.webp',
+        './images/plate-hormigon-02.webp',
+        './images/plate-hormigon-03.webp',
       ],
     },
     sizes: [
@@ -447,7 +478,7 @@ export const ARTWORKS: Artwork[] = [
         panelHeightCm: 60,
         gapCm: 6,
         passepartoutCm: 5,
-        basePriceArs: 345000,
+        basePriceArs: 325000,
       },
       {
         id: 'triptico-50x70',
@@ -457,7 +488,7 @@ export const ARTWORKS: Artwork[] = [
         panelHeightCm: 70,
         gapCm: 7,
         passepartoutCm: 5,
-        basePriceArs: 425000,
+        basePriceArs: 390000,
       },
       {
         id: 'triptico-60x90',
@@ -467,31 +498,34 @@ export const ARTWORKS: Artwork[] = [
         panelHeightCm: 90,
         gapCm: 8,
         passepartoutCm: 6,
-        basePriceArs: 540000,
+        basePriceArs: 488500,
       },
     ],
   },
   {
     id: 'estudio-materia-01',
     code: 'HG-EM-001',
+    indexLabel: 'Obra 06',
     title: 'Estudio Materia 01',
-    seriesNote: 'Piedra calcárea y corte de sombra · Passepartout ancho de colección',
-    categories: ['Arquitectura', 'Costa B&N'],
+    seriesNote: 'Piedra calcárea y corte de sombra · Passepartout 8 cm',
+    categories: ['Arquitectura'],
     editorialLayout: 'vertical',
     badgeLabel: 'Passepartout 8 cm',
-    specLine: 'Papel algodón 310g · Roble + Passepartout 8 cm · Vidrio museo · 50×70 cm',
+    specLine: '50×70 cm · Caja Petiribí 3 cm · Passepartout 8 cm',
     curatorialDescription:
-      'Formato íntimo con margen de passepartout extra ancho de 8 cm que concentra la mirada en la trama mineral de la copia. Pensado para rincones de lectura, escritorios o bibliotecas bajas.',
-    paperSpec: 'Hahnemühle Photo Rag 310g · Passepartout algodón 8 cm biselado',
+      'Formato íntimo con margen de passepartout ancho de 8 cm que concentra la mirada en la trama mineral de la copia. Pensado para rincones de lectura o bibliotecas bajas.',
+    paperSpec: 'Papel 100% algodón 310g · Passepartout algodón 8 cm biselado',
     defaultSizeId: '50x70',
-    defaultFrameId: 'roble',
-    defaultGlassId: 'museo',
+    defaultFrameId: 'petiribi',
+    defaultGlassId: 'float',
     images: {
-      ambiente: './images/estudio-materia-01-ambiente.jpg',
-      detallePetiribi: './images/detalle-esquina-petiribi.jpg',
-      detalleRoble: './images/detalle-esquina-roble.jpg',
-      detalleNegro: './images/detalle-esquina-negro-mate.jpg',
-      plates: ['./images/plate-materia-01.jpg'],
+      ambiente: './images/estudio-materia-01-ambiente.webp',
+      ambienteWidth: 864,
+      ambienteHeight: 1152,
+      detallePetiribi: './images/detalle-esquina-petiribi.webp',
+      detalleRoble: './images/detalle-esquina-roble.webp',
+      detalleNegro: './images/detalle-esquina-negro-mate.webp',
+      plates: ['./images/plate-materia-01.webp'],
     },
     sizes: [
       {
@@ -502,7 +536,7 @@ export const ARTWORKS: Artwork[] = [
         panelHeightCm: 70,
         gapCm: 0,
         passepartoutCm: 8,
-        basePriceArs: 168000,
+        basePriceArs: 145000,
       },
       {
         id: '60x90',
@@ -512,7 +546,7 @@ export const ARTWORKS: Artwork[] = [
         panelHeightCm: 90,
         gapCm: 0,
         passepartoutCm: 8,
-        basePriceArs: 208000,
+        basePriceArs: 181500,
       },
       {
         id: '70x100',
@@ -522,33 +556,45 @@ export const ARTWORKS: Artwork[] = [
         panelHeightCm: 100,
         gapCm: 0,
         passepartoutCm: 9,
-        basePriceArs: 245000,
+        basePriceArs: 215500,
       },
     ],
   },
 ];
 
-/** Formateador uniforme de precios en Pesos Argentinos ($ 430.000) */
-export function formatArs(amount: number): string {
-  const rounded = Math.round(amount / 500) * 500;
-  return `$ ${rounded.toLocaleString('es-AR')}`;
+/** Formateador uniforme de precios en Pesos Argentinos ($485.000 ARS) */
+export function formatArs(amount: number, withCurrency = true): string {
+  const formatted = `$${Math.round(amount).toLocaleString('es-AR')}`;
+  return withCurrency ? `${formatted} ARS` : formatted;
 }
 
-/** Calcula el precio exacto de una obra según medida, marco y vidrio */
+/** Formateador de centímetros con coma decimal argentina */
+export function formatCm(value: number): string {
+  return value.toLocaleString('es-AR', { maximumFractionDigits: 1 });
+}
+
+/**
+ * Calcula el precio de una obra según medida, madera y vidrio.
+ * Respeta el precio base exacto cuando se elige la madera por defecto de la obra y vidrio Float 2 mm.
+ */
 export function calculateArtworkPrice(
+  artwork: Artwork,
   size: SizeVariant,
   frameId: FrameOptionId,
   glassId: GlassOptionId
 ): number {
+  const defaultFrame =
+    FRAME_OPTIONS.find((f) => f.id === artwork.defaultFrameId) ?? FRAME_OPTIONS[0];
   const frame = FRAME_OPTIONS.find((f) => f.id === frameId) ?? FRAME_OPTIONS[0];
   const glass = GLASS_OPTIONS.find((g) => g.id === glassId) ?? GLASS_OPTIONS[0];
 
+  const relativeWoodFactor = frame.priceMultiplier / defaultFrame.priceMultiplier;
   const areaM2 =
     ((size.panelWidthCm / 100) * (size.panelHeightCm / 100)) * size.panels;
-  const framedBase = size.basePriceArs * frame.priceMultiplier;
   const glassAddon = areaM2 * glass.priceDeltaPerM2Ars;
 
-  return Math.round((framedBase + glassAddon) / 500) * 500;
+  const raw = size.basePriceArs * relativeWoodFactor + glassAddon;
+  return Math.round(raw / 500) * 500;
 }
 
 /** Calcula las dimensiones exteriores reales sobre pared (incluyendo espesor de varilla y calles) */
@@ -557,8 +603,7 @@ export function calculateWallFootprint(size: SizeVariant): {
   unitExtHeightCm: number;
   totalSpanWidthCm: number;
 } {
-  // Frente de varilla maciza: 1,8 cm por lado (~3,6 cm sumados a la hoja)
-  const frameAddCm = 3.6;
+  const frameAddCm = 3.6; // Frente de varilla maciza: 1,8 cm por lado
   const unitExtWidthCm = Math.round((size.panelWidthCm + frameAddCm) * 10) / 10;
   const unitExtHeightCm = Math.round((size.panelHeightCm + frameAddCm) * 10) / 10;
   const totalSpanWidthCm =
@@ -578,7 +623,7 @@ export function buildWhatsAppUrl(message: string): string {
 }
 
 /* ==========================================================================
-   TIPOS Y CÁLCULO PARA EL COTIZADOR DE ENMARCADO A MEDIDA (Sección G)
+   TIPOS Y CÁLCULO PARA EL COTIZADOR DE ENMARCADO A MEDIDA
    ========================================================================== */
 export type CustomWorkTypeId = 'lamina' | 'box-relieve' | 'bastidor';
 export type CustomWoodId = 'petiribi' | 'roble' | 'kiri' | 'negro';
@@ -633,7 +678,7 @@ export const CUSTOM_WOODS: {
     id: 'roble',
     label: 'Roble Natural',
     spec: 'Macizo europeo/eslavonia · Caja 3 cm',
-    swatchHex: '#A68967',
+    swatchHex: '#A98A63',
     ratePerLinearMeterArs: 39000,
   },
   {
@@ -647,7 +692,7 @@ export const CUSTOM_WOODS: {
     id: 'negro',
     label: 'Negro Mate',
     spec: 'Laqueado poliuretánico a poro cerrado',
-    swatchHex: '#1B1B19',
+    swatchHex: '#1D1D1A',
     ratePerLinearMeterArs: 33500,
   },
 ];
@@ -668,7 +713,6 @@ export function calculateCustomFrameQuote(params: {
   const woodConfig =
     CUSTOM_WOODS.find((w) => w.id === params.wood) ?? CUSTOM_WOODS[0];
 
-  // Si es bastidor no lleva passepartout ni vidrio; lleva calle flotante de 0.8 cm por lado
   const effectiveMatCm = params.workType === 'bastidor' ? 0 : params.matCm;
   const floatGapCm = params.workType === 'bastidor' ? 0.8 : 0;
   const mouldingFaceCm = 1.8;
@@ -686,12 +730,17 @@ export function calculateCustomFrameQuote(params: {
 
   const woodCost = perimeterMeters * woodConfig.ratePerLinearMeterArs;
   const backingAndCraftCost = 24000 + areaM2 * 28000;
-  const matCost = effectiveMatCm > 0 ? 16000 + areaM2 * (effectiveMatCm === 8 ? 29000 : 21000) : 0;
+  const matCost =
+    effectiveMatCm > 0
+      ? 16000 + areaM2 * (effectiveMatCm === 8 ? 29000 : 21000)
+      : 0;
 
   let glassCost = 0;
   if (workConfig.needsGlass) {
     glassCost =
-      params.glass === 'museo' ? areaM2 * 88000 + 12000 : areaM2 * 26000 + 6000;
+      params.glass === 'museo'
+        ? areaM2 * 88000 + 12000
+        : areaM2 * 26000 + 6000;
   }
 
   const subtotal =

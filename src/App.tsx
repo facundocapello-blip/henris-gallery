@@ -25,8 +25,9 @@ import {
 } from './components/ArtworkDetailModal';
 import { CartDrawer, CartEntry } from './components/CartDrawer';
 import { Footer } from './components/Footer';
+import { trackEvent } from './lib/tracking';
 
-const CART_STORAGE_KEY = 'henris_gallery_cart_v1';
+const CART_STORAGE_KEY = 'henris_gallery_cart_v2';
 
 function readInitialCart(): CartEntry[] {
   try {
@@ -95,7 +96,6 @@ export const App: React.FC = () => {
     glassId: GlassOptionId;
   } | null>(null);
 
-  // Persistencia de carrito en localStorage
   useEffect(() => {
     try {
       window.localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(cartItems));
@@ -104,7 +104,6 @@ export const App: React.FC = () => {
     }
   }, [cartItems]);
 
-  // Soporte real para botón Atrás / Adelante del navegador (móvil y escritorio)
   useEffect(() => {
     const handlePopState = () => {
       const next = parseUrlState();
@@ -167,11 +166,13 @@ export const App: React.FC = () => {
   const handleSelectCategory = (category: CatalogCategory) => {
     setActiveCategory(category);
     writeUrl(category, null, 'replace');
+    trackEvent('FilterCategory', { category });
   };
 
   const handleNavigateCatalog = (category: CatalogCategory) => {
     setActiveCategory(category);
     writeUrl(category, null, 'replace');
+    trackEvent('FilterCategory', { category });
     scrollToSection('colecciones');
   };
 
@@ -219,14 +220,20 @@ export const App: React.FC = () => {
     const glassObj =
       GLASS_OPTIONS.find((g) => g.id === configured.glassId) ??
       GLASS_OPTIONS[0];
-    const key = `${configured.artwork.id}__${configured.size.id}__${configured.frameId}__${configured.glassId}`;
-    const specSummary = `${configured.size.label} · ${frameObj.shortLabel} · ${glassObj.label}`;
+    const matVal =
+      configured.passepartoutCm !== undefined
+        ? configured.passepartoutCm
+        : configured.size.passepartoutCm;
+    const key = `${configured.artwork.id}__${configured.size.id}__${configured.frameId}__${configured.glassId}__${matVal}`;
+    const specSummary = `${configured.size.label} · ${frameObj.shortLabel} · ${glassObj.shortLabel} · Passepartout ${matVal} cm`;
 
     setCartItems((prev) => {
       const existing = prev.find((item) => item.key === key);
       if (existing) {
         return prev.map((item) =>
-          item.key === key ? { ...item, quantity: item.quantity + 1 } : item
+          item.key === key
+            ? { ...item, quantity: Math.min(99, item.quantity + 1) }
+            : item
         );
       }
       return [
@@ -242,9 +249,16 @@ export const App: React.FC = () => {
             artworkId: configured.artwork.id,
             sizeId: configured.size.id,
             frameId: configured.frameId,
+            passepartoutCm: matVal,
           },
         },
       ];
+    });
+
+    trackEvent('AddToCart', {
+      content_id: configured.artwork.id,
+      value: configured.unitPriceArs,
+      currency: 'ARS',
     });
 
     if (selectedArtwork) {
@@ -260,7 +274,7 @@ export const App: React.FC = () => {
       if (existing) {
         return prev.map((item) =>
           item.key === payload.id
-            ? { ...item, quantity: item.quantity + 1 }
+            ? { ...item, quantity: Math.min(99, item.quantity + 1) }
             : item
         );
       }
@@ -277,6 +291,11 @@ export const App: React.FC = () => {
         },
       ];
     });
+    trackEvent('AddToCart', {
+      content_id: payload.id,
+      value: payload.unitPriceArs,
+      currency: 'ARS',
+    });
     setCartOpen(true);
   };
 
@@ -284,7 +303,7 @@ export const App: React.FC = () => {
     setCartItems((prev) =>
       prev.map((item) =>
         item.key === key
-          ? { ...item, quantity: Math.max(1, item.quantity + delta) }
+          ? { ...item, quantity: Math.min(99, Math.max(1, item.quantity + delta)) }
           : item
       )
     );
@@ -292,6 +311,13 @@ export const App: React.FC = () => {
 
   const handleRemoveItem = (key: string) => {
     setCartItems((prev) => prev.filter((item) => item.key !== key));
+  };
+
+  const handleRestoreItem = (entry: CartEntry) => {
+    setCartItems((prev) => {
+      if (prev.some((i) => i.key === entry.key)) return prev;
+      return [entry, ...prev];
+    });
   };
 
   const handleLoadInWallTester = (
@@ -317,7 +343,6 @@ export const App: React.FC = () => {
     (sum, item) => sum + item.quantity,
     0
   );
-
   const isOverlayOpen = Boolean(selectedArtwork || cartOpen);
 
   return (
@@ -358,6 +383,7 @@ export const App: React.FC = () => {
           <WallTesterSection
             presetSelection={wallPreset}
             onAddToCart={handleAddArtworkToCart}
+            onOpenArtworkDetail={handleOpenArtwork}
           />
         </main>
 
@@ -379,6 +405,7 @@ export const App: React.FC = () => {
         onClose={() => setCartOpen(false)}
         onUpdateQty={handleUpdateQty}
         onRemoveItem={handleRemoveItem}
+        onRestoreItem={handleRestoreItem}
       />
     </div>
   );

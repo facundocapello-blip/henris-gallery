@@ -3,16 +3,20 @@ import {
   ARTWORKS,
   Artwork,
   FRAME_OPTIONS,
+  FrameOptionId,
   GLASS_OPTIONS,
   GlassOptionId,
-  FrameOptionId,
+  WALL_EMPTY_ROOM_SRC,
   buildWhatsAppUrl,
   calculateArtworkPrice,
   calculateWallFootprint,
   formatArs,
+  formatCm,
 } from '../data/artworks';
-import { FramedArtworkPreview } from './FramedArtworkPreview';
+import { FramedArtworkPreview, LightDirection } from './FramedArtworkPreview';
 import { ConfiguredCartItem } from './ArtworkDetailModal';
+import { renderWallMontageJpeg } from '../lib/wallExport';
+import { trackEvent } from '../lib/tracking';
 
 interface WallTesterSectionProps {
   presetSelection: {
@@ -22,17 +26,27 @@ interface WallTesterSectionProps {
     glassId: GlassOptionId;
   } | null;
   onAddToCart: (item: ConfiguredCartItem) => void;
+  onOpenArtworkDetail: (artwork: Artwork) => void;
 }
 
-const WALL_WIDTH_REFS = [
-  { label: 'Pared chica (240 cm)', cm: 240 },
-  { label: 'Living estándar (340 cm)', cm: 340 },
-  { label: 'Paño amplio (450 cm)', cm: 450 },
+const MAT_OPTIONS_CM = [0, 5, 7, 8] as const;
+
+const LIGHT_DIRECTIONS: { id: LightDirection; label: string }[] = [
+  { id: 'left', label: 'Luz izq.' },
+  { id: 'top', label: 'Cenital' },
+  { id: 'right', label: 'Luz der.' },
+];
+
+const RULER_PRESETS = [
+  { label: 'Consola 140 cm', cm: 140 },
+  { label: 'Cama 160 cm', cm: 160 },
+  { label: 'Sillón 220 cm', cm: 220 },
 ];
 
 export const WallTesterSection: React.FC<WallTesterSectionProps> = ({
   presetSelection,
   onAddToCart,
+  onOpenArtworkDetail,
 }) => {
   const [selectedArtworkId, setSelectedArtworkId] = useState<string>(
     ARTWORKS[0].id
@@ -40,58 +54,96 @@ export const WallTesterSection: React.FC<WallTesterSectionProps> = ({
   const [selectedSizeId, setSelectedSizeId] = useState<string>(
     ARTWORKS[0].defaultSizeId
   );
-  const [selectedFrameId, setSelectedFrameId] =
-    useState<FrameOptionId>('petiribi');
+  const [selectedFrameId, setSelectedFrameId] = useState<FrameOptionId>(
+    ARTWORKS[0].defaultFrameId
+  );
+  const [glassId, setGlassId] = useState<GlassOptionId>(
+    ARTWORKS[0].defaultGlassId
+  );
+  const [matOverrideCm, setMatOverrideCm] = useState<number>(
+    ARTWORKS[0].sizes.find((s) => s.id === ARTWORKS[0].defaultSizeId)
+      ?.passepartoutCm ?? 7
+  );
+
+  // Escena y realismo
   const [uploadedWallUrl, setUploadedWallUrl] = useState<string | null>(null);
+  const [uploadStatus, setUploadStatus] = useState<string>(
+    'Tu foto se procesa únicamente en tu dispositivo, sin subirse a ningún servidor.'
+  );
   const [uploadError, setUploadError] = useState<string | null>(null);
-  const [wallRefWidthCm, setWallRefWidthCm] = useState<number>(340);
-  const [glassId, setGlassId] = useState<GlassOptionId>(ARTWORKS[0].defaultGlassId);
-  const glassLabel = GLASS_OPTIONS.find(g => g.id === glassId)!.label;
-  const [stageWidth, setStageWidth] = useState(0);
-  const pxPerCm = stageWidth / wallRefWidthCm;
+  const [wallWidthCm, setWallWidthCm] = useState<number>(305);
+  const [isCalibratedByRuler, setIsCalibratedByRuler] = useState<boolean>(false);
+  const [lightDirection, setLightDirection] = useState<LightDirection>('left');
+  const [ambientBrightness, setAmbientBrightness] = useState<number>(1.0);
   const [positionPct, setPositionPct] = useState<{ x: number; y: number }>({
     x: 50,
-    y: 44,
+    y: 36,
   });
 
+  // Modo regla de calibración sobre la foto
+  const [rulerMode, setRulerMode] = useState<boolean>(false);
+  const [rulerA, setRulerA] = useState<{ x: number; y: number }>({
+    x: 20,
+    y: 66,
+  });
+  const [rulerB, setRulerB] = useState<{ x: number; y: number }>({
+    x: 80,
+    y: 66,
+  });
+  const [rulerRefCm, setRulerRefCm] = useState<string>('220');
+
+  // Estado de exportación JPG
+  const [exporting, setExporting] = useState<boolean>(false);
+  const [exportNotice, setExportNotice] = useState<string | null>(null);
+
   const stageRef = useRef<HTMLDivElement | null>(null);
-  const dragStateRef = useRef<{
-    dragging: boolean;
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const [stageWidth, setStageWidth] = useState<number>(760);
+
+  const dragRef = useRef<{
+    kind: 'piece' | 'rulerA' | 'rulerB' | null;
     startClientX: number;
     startClientY: number;
-    startPctX: number;
-    startPctY: number;
+    originX: number;
+    originY: number;
   }>({
-    dragging: false,
+    kind: null,
     startClientX: 0,
     startClientY: 0,
-    startPctX: 50,
-    startPctY: 44,
+    originX: 50,
+    originY: 36,
   });
 
   useEffect(() => {
-    if (presetSelection) {
-      setSelectedArtworkId(presetSelection.artworkId);
-      setSelectedSizeId(presetSelection.sizeId);
-      setSelectedFrameId(presetSelection.frameId);
-      setGlassId(presetSelection.glassId);
-    }
+    if (!presetSelection) return;
+    const found =
+      ARTWORKS.find((a) => a.id === presetSelection.artworkId) ?? ARTWORKS[0];
+    const sz =
+      found.sizes.find((s) => s.id === presetSelection.sizeId) ??
+      found.sizes[0];
+    setSelectedArtworkId(found.id);
+    setSelectedSizeId(sz.id);
+    setSelectedFrameId(presetSelection.frameId);
+    setGlassId(presetSelection.glassId);
+    setMatOverrideCm(sz.passepartoutCm);
   }, [presetSelection]);
 
   useEffect(() => {
     return () => {
-      if (uploadedWallUrl) {
-        URL.revokeObjectURL(uploadedWallUrl);
-      }
+      if (uploadedWallUrl) URL.revokeObjectURL(uploadedWallUrl);
     };
   }, [uploadedWallUrl]);
 
   useEffect(() => {
-    const stage = stageRef.current;
-    if (!stage) return;
-    const observer = new ResizeObserver(() => setStageWidth(stage.clientWidth));
-    observer.observe(stage);
-    return () => observer.disconnect();
+    const el = stageRef.current;
+    if (!el) return;
+    const update = () => {
+      if (el.clientWidth > 0) setStageWidth(el.clientWidth);
+    };
+    update();
+    const obs = new ResizeObserver(update);
+    obs.observe(el);
+    return () => obs.disconnect();
   }, []);
 
   const currentArtwork: Artwork =
@@ -101,429 +153,788 @@ export const WallTesterSection: React.FC<WallTesterSectionProps> = ({
     currentArtwork.sizes[0];
   const currentFrame =
     FRAME_OPTIONS.find((f) => f.id === selectedFrameId) ?? FRAME_OPTIONS[0];
+  const currentGlass =
+    GLASS_OPTIONS.find((g) => g.id === glassId) ?? GLASS_OPTIONS[0];
+
   const footprint = calculateWallFootprint(currentSize);
   const livePrice = calculateArtworkPrice(
+    currentArtwork,
     currentSize,
     selectedFrameId,
     glassId
   );
 
+  const pxPerCm = Math.max(0.5, stageWidth / wallWidthCm);
+  const activeRoomSrc = uploadedWallUrl ?? WALL_EMPTY_ROOM_SRC;
+
   const handleArtworkChange = (newId: string) => {
     const found = ARTWORKS.find((a) => a.id === newId) ?? ARTWORKS[0];
+    const defSize =
+      found.sizes.find((s) => s.id === found.defaultSizeId) ?? found.sizes[0];
     setSelectedArtworkId(found.id);
-    setSelectedSizeId(found.defaultSizeId);
+    setSelectedSizeId(defSize.id);
     setSelectedFrameId(found.defaultFrameId);
     setGlassId(found.defaultGlassId);
+    setMatOverrideCm(defSize.passepartoutCm);
   };
 
-  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
+  const handleSizeChange = (newSizeId: string) => {
+    const sz =
+      currentArtwork.sizes.find((s) => s.id === newSizeId) ??
+      currentArtwork.sizes[0];
+    setSelectedSizeId(sz.id);
+    setMatOverrideCm(sz.passepartoutCm);
+  };
+
+  const receivePhotoFile = (file: File | undefined) => {
     if (!file) return;
     setUploadError(null);
+    setExportNotice(null);
+
     if (
       /\.heic$|\.heif$/i.test(file.name) ||
       file.type === 'image/heic' ||
       file.type === 'image/heif'
     ) {
       setUploadError(
-        'Los archivos .HEIC de iPhone no pueden previsualizarse directo en algunos navegadores. Elegí una foto JPG/PNG o envianos esta misma foto por WhatsApp.'
+        'Los archivos .HEIC de iPhone no siempre se abren en el navegador. Guardala como JPG/PNG o mandánosla directo por WhatsApp.'
       );
       return;
     }
+
+    if (!/^image\/(jpeg|png|webp|avif)$/i.test(file.type)) {
+      setUploadError(
+        'Formato no compatible. Probá con una foto JPG, PNG o WebP.'
+      );
+      return;
+    }
+
     const nextUrl = URL.createObjectURL(file);
-    setUploadedWallUrl(nextUrl);
-    setPositionPct({ x: 50, y: 44 });
+    const probe = new Image();
+    probe.onload = () => {
+      setUploadedWallUrl((prev) => {
+        if (prev) URL.revokeObjectURL(prev);
+        return nextUrl;
+      });
+      setPositionPct({ x: 50, y: 42 });
+      setIsCalibratedByRuler(false);
+      setUploadStatus(
+        'Foto cargada en tu navegador. Usá «Calibrar con regla» sobre tu sillón o pared para ver el tamaño real en cm.'
+      );
+      trackEvent('WallSimulatorUpload', { artwork: currentArtwork.id });
+    };
+    probe.onerror = () => {
+      URL.revokeObjectURL(nextUrl);
+      setUploadError(
+        'No pudimos leer esa imagen. Probá con otro JPG/PNG o enviánosla por WhatsApp.'
+      );
+    };
+    probe.src = nextUrl;
   };
 
-  const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+  const startDrag = (
+    kind: 'piece' | 'rulerA' | 'rulerB',
+    e: React.PointerEvent<HTMLElement>
+  ) => {
+    if (!e.isPrimary || e.button !== 0) return;
     e.preventDefault();
-    document.body.style.userSelect = 'none';
     e.currentTarget.setPointerCapture(e.pointerId);
-    dragStateRef.current = {
-      dragging: true,
+    const origin =
+      kind === 'piece' ? positionPct : kind === 'rulerA' ? rulerA : rulerB;
+    dragRef.current = {
+      kind,
       startClientX: e.clientX,
       startClientY: e.clientY,
-      startPctX: positionPct.x,
-      startPctY: positionPct.y,
+      originX: origin.x,
+      originY: origin.y,
     };
   };
 
-  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (!dragStateRef.current.dragging || !stageRef.current) return;
+  const moveDrag = (e: React.PointerEvent<HTMLElement>) => {
+    if (!dragRef.current.kind || !stageRef.current) return;
     const rect = stageRef.current.getBoundingClientRect();
-    if (rect.width === 0 || rect.height === 0) return;
+    if (!rect.width || !rect.height) return;
+    const dx = ((e.clientX - dragRef.current.startClientX) / rect.width) * 100;
+    const dy = ((e.clientY - dragRef.current.startClientY) / rect.height) * 100;
+    const nx = Math.min(94, Math.max(6, dragRef.current.originX + dx));
+    const ny = Math.min(92, Math.max(8, dragRef.current.originY + dy));
 
-    const deltaPctX =
-      ((e.clientX - dragStateRef.current.startClientX) / rect.width) * 100;
-    const deltaPctY =
-      ((e.clientY - dragStateRef.current.startClientY) / rect.height) * 100;
+    if (dragRef.current.kind === 'piece') {
+      setPositionPct({ x: nx, y: ny });
+    } else if (dragRef.current.kind === 'rulerA') {
+      setRulerA({ x: nx, y: ny });
+    } else if (dragRef.current.kind === 'rulerB') {
+      setRulerB({ x: nx, y: ny });
+    }
+  };
 
-    setPositionPct({
-      x: Math.min(88, Math.max(12, dragStateRef.current.startPctX + deltaPctX)),
-      y: Math.min(85, Math.max(15, dragStateRef.current.startPctY + deltaPctY)),
+  const endDrag = () => {
+    dragRef.current.kind = null;
+  };
+
+  const handlePieceKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    const step = e.shiftKey ? 6 : 2;
+    if (e.key === 'ArrowLeft') {
+      e.preventDefault();
+      setPositionPct((p) => ({ ...p, x: Math.max(8, p.x - step) }));
+    } else if (e.key === 'ArrowRight') {
+      e.preventDefault();
+      setPositionPct((p) => ({ ...p, x: Math.min(92, p.x + step) }));
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      setPositionPct((p) => ({ ...p, y: Math.max(10, p.y - step) }));
+    } else if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      setPositionPct((p) => ({ ...p, y: Math.min(88, p.y + step) }));
+    }
+  };
+
+  const applyRulerCalibration = () => {
+    const cmVal = Number(rulerRefCm);
+    if (!Number.isFinite(cmVal) || cmVal < 30 || cmVal > 800) return;
+    if (!stageRef.current) return;
+    const rect = stageRef.current.getBoundingClientRect();
+    const dxPx = ((rulerB.x - rulerA.x) / 100) * rect.width;
+    const dyPx = ((rulerB.y - rulerA.y) / 100) * rect.height;
+    const distPx = Math.hypot(dxPx, dyPx);
+    if (distPx < 24) return;
+
+    const computedWallWidth = Math.round(
+      Math.min(620, Math.max(140, (cmVal * rect.width) / distPx))
+    );
+    setWallWidthCm(computedWallWidth);
+    setIsCalibratedByRuler(true);
+    setRulerMode(false);
+    trackEvent('WallSimulatorCalibrate', {
+      ref_cm: cmVal,
+      wall_width_cm: computedWallWidth,
     });
   };
 
-  const stopDragging = (e: React.PointerEvent<HTMLDivElement>) => {
-    document.body.style.userSelect = '';
-    if (dragStateRef.current.dragging) {
-      dragStateRef.current.dragging = false;
-      try {
-        e.currentTarget.releasePointerCapture(e.pointerId);
-      } catch {
-        // ignore if pointer already released
+  const buildSpecWhatsAppText = (exportedFile: boolean) =>
+    [
+      exportedFile
+        ? 'Hola Henris Gallery, armé este montaje en el simulador de la web y te adjunto la imagen:'
+        : 'Hola Henris Gallery, quiero recibir 2 fotomontajes a escala con luz y perspectiva real:',
+      `• Obra: ${currentArtwork.title} (${currentArtwork.code})`,
+      `• Medida: ${currentSize.label} (exterior ${formatCm(
+        footprint.totalSpanWidthCm
+      )} × ${formatCm(footprint.unitExtHeightCm)} cm)`,
+      `• Marco: ${currentFrame.label} · Passepartout ${matOverrideCm} cm`,
+      `• Vidrio: ${currentGlass.shortLabel}`,
+      `• Valor de referencia: ${formatArs(livePrice)}`,
+      isCalibratedByRuler
+        ? `• Escala calibrada sobre pared de ~${wallWidthCm} cm`
+        : '• Escala orientativa de simulador',
+    ].join('\n');
+
+  const handleExportAndWhatsApp = async () => {
+    setExporting(true);
+    setExportNotice(null);
+    try {
+      const { blob, filename } = await renderWallMontageJpeg({
+        roomSrc: activeRoomSrc,
+        artwork: currentArtwork,
+        size: currentSize,
+        frameId: selectedFrameId,
+        passepartoutCm: matOverrideCm,
+        wallWidthCm,
+        posXPct: positionPct.x,
+        posYPct: positionPct.y,
+        lightDirection,
+        ambientBrightness,
+        priceArs: livePrice,
+      });
+
+      trackEvent('WallSimulatorExport', {
+        artwork: currentArtwork.id,
+        size: currentSize.id,
+        frame: selectedFrameId,
+        calibrated: isCalibratedByRuler,
+      });
+
+      const file = new File([blob], filename, { type: 'image/jpeg' });
+      const msgText = buildSpecWhatsAppText(true);
+
+      // En celulares (dispositivos táctiles), Web Share API comparte directo la foto armada a WhatsApp
+      const isTouchMobile =
+        typeof window !== 'undefined' &&
+        window.matchMedia('(pointer: coarse)').matches;
+      if (
+        isTouchMobile &&
+        typeof navigator !== 'undefined' &&
+        typeof navigator.share === 'function' &&
+        typeof navigator.canShare === 'function' &&
+        navigator.canShare({ files: [file] })
+      ) {
+        try {
+          await navigator.share({
+            files: [file],
+            title: `Henris Gallery — ${currentArtwork.title}`,
+            text: msgText,
+          });
+          setExportNotice('Montaje compartido con ficha técnica incluida.');
+          return;
+        } catch {
+          // Si el usuario cancela el sheet nativo, hacemos descarga limpia como respaldo
+        }
       }
+
+      // Descarga JPG + link directo a WhatsApp
+      const dlUrl = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = dlUrl;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(dlUrl), 1500);
+
+      setExportNotice(
+        `Descargamos «${filename}» con tu ficha técnica al pie. Adjuntala en WhatsApp para que el taller confirme medidas.`
+      );
+      window.open(buildWhatsAppUrl(msgText), '_blank', 'noopener,noreferrer');
+    } catch {
+      setExportNotice(
+        'No pudimos generar la imagen en este navegador. Podés enviarnos tu foto directo por WhatsApp.'
+      );
+    } finally {
+      setExporting(false);
     }
   };
-
-  const handleKeyboardMove = (e: React.KeyboardEvent<HTMLDivElement>) => {
-    const step = e.shiftKey ? 8 : 2;
-    if (e.key === 'ArrowLeft') {
-      e.preventDefault();
-      setPositionPct((prev) => ({ ...prev, x: Math.max(12, prev.x - step) }));
-    } else if (e.key === 'ArrowRight') {
-      e.preventDefault();
-      setPositionPct((prev) => ({ ...prev, x: Math.min(88, prev.x + step) }));
-    } else if (e.key === 'ArrowUp') {
-      e.preventDefault();
-      setPositionPct((prev) => ({ ...prev, y: Math.max(15, prev.y - step) }));
-    } else if (e.key === 'ArrowDown') {
-      e.preventDefault();
-      setPositionPct((prev) => ({ ...prev, y: Math.min(85, prev.y + step) }));
-    }
-  };
-
-  const whatsAppMontageMsg = [
-    'Hola Henris Gallery, quiero recibir las 2 propuestas de fotomontaje a escala con luz y perspectiva real:',
-    `• Obra de referencia: ${currentArtwork.title} (${currentSize.label})`,
-    `• Marco: ${currentFrame.label} · ${glassLabel}`,
-    'Adjunto foto de mi pared y la medida del mueble/paño.',
-  ].join('\n');
 
   return (
     <section
       id="probalo-en-tu-pared"
-      className="wall-tester-section"
-      aria-label="Probador interactivo de obra en tu pared"
+      className="wall-section section-pad"
+      aria-label="Simulador interactivo Probalo en tu pared"
     >
-      <div className="gallery-container">
-        <div
-          style={{
-            display: 'flex',
-            flexDirection: 'column',
-            gap: '12px',
-            maxWidth: '720px',
-          }}
-        >
-          <h2 className="title-serif-lg">Probalo sobre tu propia pared.</h2>
+      <div className="wrap">
+        <div className="section-head">
+          <div>
+            <p className="eyebrow eyebrow-oak" style={{ marginBottom: '10px' }}>
+              SIMULADOR A ESCALA REAL · 100% EN TU DISPOSITIVO
+            </p>
+            <h2 className="section-title">
+              Probalo en <em>tu pared</em>
+            </h2>
+          </div>
           <p className="body-copy">
-            Subí una foto frontal de tu ambiente para ubicar y calibrar la
-            escala de cada serie cambiando tamaño y madera en vivo. La imagen se
-            procesa únicamente en tu dispositivo, sin enviarse a servidores.
+            Subí una foto frontal de tu ambiente, calibrá la escala sobre tu
+            sillón o mueble y probá medidas, maderas y luz antes de encargar.
           </p>
         </div>
 
-        <div className="wall-tester-grid">
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-            <div ref={stageRef} className="wall-stage">
-              {uploadedWallUrl ? (
-                <img
-                  src={uploadedWallUrl}
-                  alt="Foto subida de tu pared"
-                  className="wall-stage-bg"
-                  onError={() => {
-                    setUploadedWallUrl(null);
-                    setUploadError(
-                      'No pudimos leer ese archivo de imagen en el navegador. Probá con una foto JPG o PNG, o envianosla por WhatsApp.'
-                    );
-                  }}
-                />
-              ) : (
-                <div className="wall-default-backdrop">
-                  <div
-                    style={{
-                      alignSelf: 'center',
-                      width: '54%',
-                      height: '13%',
-                      border: '1px solid #C8C1B4',
-                      borderBottom: 0,
-                      backgroundColor: '#DFD9CE',
-                    }}
-                  />
-                  <div className="wall-default-baseboard" />
-                </div>
-              )}
+        <div className="wall-pro-grid">
+          {/* Escenario interactivo */}
+          <div className="wall-stage-shell">
+            <div
+              ref={stageRef}
+              className="wall-stage"
+              onDragOver={(e) => e.preventDefault()}
+              onDrop={(e) => {
+                e.preventDefault();
+                receivePhotoFile(e.dataTransfer.files?.[0]);
+              }}
+            >
+              <img
+                src={activeRoomSrc}
+                width={1536}
+                height={1024}
+                draggable={false}
+                className="wall-stage-img"
+                alt={
+                  uploadedWallUrl
+                    ? 'Fotografía subida de tu ambiente'
+                    : 'Pared mineral de ejemplo sobre consola de madera'
+                }
+              />
 
+              {/* Cuadro movible y escalable en cm reales */}
               <div
-                className="wall-draggable-piece"
+                className="wall-piece-layer"
                 style={{
                   left: `${positionPct.x}%`,
                   top: `${positionPct.y}%`,
+                  pointerEvents: rulerMode ? 'none' : 'auto',
+                  opacity: rulerMode ? 0.55 : 1,
                 }}
-                onPointerDown={handlePointerDown}
-                onPointerMove={handlePointerMove}
-                onPointerUp={stopDragging}
-                onPointerCancel={stopDragging}
-                onKeyDown={handleKeyboardMove}
+                onPointerDown={(e) => startDrag('piece', e)}
+                onPointerMove={moveDrag}
+                onPointerUp={endDrag}
+                onPointerCancel={endDrag}
+                onKeyDown={handlePieceKeyDown}
                 role="group"
-                aria-label={`Obra ubicable ${currentArtwork.title} (${footprint.totalSpanWidthCm} por ${footprint.unitExtHeightCm} cm). Posición horizontal ${Math.round(
-                  positionPct.x
-                )}%, vertical ${Math.round(
-                  positionPct.y
-                )}%. Usá las flechas del teclado para moverla.`}
                 tabIndex={0}
+                aria-label={`Obra ${currentArtwork.title}, ${formatCm(
+                  footprint.totalSpanWidthCm
+                )} por ${formatCm(
+                  footprint.unitExtHeightCm
+                )} cm. Usá las flechas del teclado para ubicarla.`}
               >
                 <FramedArtworkPreview
                   artwork={currentArtwork}
                   size={currentSize}
                   frameId={selectedFrameId}
+                  passepartoutOverrideCm={matOverrideCm}
                   pxPerCm={pxPerCm}
+                  lightDirection={lightDirection}
+                  ambientBrightness={ambientBrightness}
                 />
               </div>
 
-              <div
-                style={{
-                  position: 'absolute',
-                  left: '12px',
-                  bottom: '12px',
-                  backgroundColor: 'var(--bg-primary)',
-                  border: '1px solid var(--border-hairline)',
-                  padding: '6px 10px',
-                  fontFamily: 'var(--font-mono)',
-                  fontSize: '12px',
-                }}
-              >
-                {currentArtwork.title} · {footprint.totalSpanWidthCm} ×{' '}
-                {footprint.unitExtHeightCm} cm ext.
+              {/* Regla de calibración de 2 puntos sobre el mueble/pared */}
+              {rulerMode && (
+                <div className="ruler-overlay">
+                  <svg className="ruler-svg" aria-hidden="true">
+                    <line
+                      x1={`${rulerA.x}%`}
+                      y1={`${rulerA.y}%`}
+                      x2={`${rulerB.x}%`}
+                      y2={`${rulerB.y}%`}
+                      stroke="#F6F4F0"
+                      strokeWidth="3"
+                    />
+                    <line
+                      x1={`${rulerA.x}%`}
+                      y1={`${rulerA.y}%`}
+                      x2={`${rulerB.x}%`}
+                      y2={`${rulerB.y}%`}
+                      stroke="#161614"
+                      strokeWidth="1.5"
+                      strokeDasharray="6 4"
+                    />
+                  </svg>
+
+                  <div
+                    className="ruler-badge"
+                    style={{
+                      left: `${(rulerA.x + rulerB.x) / 2}%`,
+                      top: `${(rulerA.y + rulerB.y) / 2}%`,
+                    }}
+                  >
+                    Referencia: {rulerRefCm || '—'} cm
+                  </div>
+
+                  <button
+                    type="button"
+                    className="ruler-handle"
+                    style={{ left: `${rulerA.x}%`, top: `${rulerA.y}%` }}
+                    aria-label="Extremo izquierdo de la regla de calibración"
+                    onPointerDown={(e) => startDrag('rulerA', e)}
+                    onPointerMove={moveDrag}
+                    onPointerUp={endDrag}
+                    onPointerCancel={endDrag}
+                  >
+                    <span className="ruler-handle-dot" />
+                  </button>
+
+                  <button
+                    type="button"
+                    className="ruler-handle"
+                    style={{ left: `${rulerB.x}%`, top: `${rulerB.y}%` }}
+                    aria-label="Extremo derecho de la regla de calibración"
+                    onPointerDown={(e) => startDrag('rulerB', e)}
+                    onPointerMove={moveDrag}
+                    onPointerUp={endDrag}
+                    onPointerCancel={endDrag}
+                  >
+                    <span className="ruler-handle-dot" />
+                  </button>
+                </div>
+              )}
+            </div>
+
+            <div className="wall-stage-bar">
+              <p className="spec-mono">
+                {isCalibratedByRuler
+                  ? `Escala calibrada (~${wallWidthCm} cm de paño visible) · Obra ${formatCm(
+                      footprint.totalSpanWidthCm
+                    )} × ${formatCm(footprint.unitExtHeightCm)} cm`
+                  : `Ancho visible estimado: ${wallWidthCm} cm · Arrastrá la obra o usá las flechas`}
+              </p>
+
+              <div style={{ display: 'flex', gap: '16px', flexWrap: 'wrap' }}>
+                <button
+                  type="button"
+                  className="text-link"
+                  onClick={() => setRulerMode((v) => !v)}
+                >
+                  {rulerMode ? 'Cancelar regla' : 'Calibrar con regla'}
+                </button>
+                <button
+                  type="button"
+                  className="text-link"
+                  onClick={() =>
+                    setPositionPct({ x: 50, y: uploadedWallUrl ? 44 : 36 })
+                  }
+                >
+                  Centrar obra
+                </button>
               </div>
             </div>
 
-            <p className="spec-mono">Ancho visible de pared · {wallRefWidthCm} cm. Arrastrá la obra o usá las flechas del teclado.</p>
+            {/* Panel de calibración cuando está activa la regla */}
+            {rulerMode && (
+              <div className="wall-calib-panel" role="region" aria-label="Calibrar escala con regla">
+                <span className="eyebrow eyebrow-oak">
+                  PASO 1 · APOYÁ LOS 2 PUNTOS SOBRE UN MUEBLE O PARED CONOCIDA
+                </span>
+                <div className="preset-row" style={{ marginTop: 0 }}>
+                  {RULER_PRESETS.map((p) => (
+                    <button
+                      key={p.cm}
+                      type="button"
+                      className="preset-chip"
+                      aria-pressed={Number(rulerRefCm) === p.cm}
+                      onClick={() => setRulerRefCm(String(p.cm))}
+                    >
+                      {p.label}
+                    </button>
+                  ))}
+                </div>
+                <div style={{ display: 'flex', gap: '10px', alignItems: 'flex-end', flexWrap: 'wrap' }}>
+                  <label style={{ flex: '1 1 150px' }}>
+                    <span className="field-label">Medida real de esa línea (cm)</span>
+                    <input
+                      type="number"
+                      min={30}
+                      max={800}
+                      inputMode="numeric"
+                      className="input-field"
+                      value={rulerRefCm}
+                      onChange={(e) => setRulerRefCm(e.target.value)}
+                    />
+                  </label>
+                  <button
+                    type="button"
+                    className="btn-primary"
+                    onClick={applyRulerCalibration}
+                  >
+                    Aplicar escala real
+                  </button>
+                </div>
+              </div>
+            )}
+
             {uploadError && (
-              <div
-                role="alert"
-                className="spec-mono"
-                style={{
-                  padding: '10px 14px',
-                  backgroundColor: 'var(--bg-secondary)',
-                  border: '1px solid var(--ink-primary)',
-                  color: 'var(--ink-primary)',
-                }}
-              >
+              <div className="quoter-notice" role="alert">
                 {uploadError}
               </div>
             )}
 
-            <div className="concierge-callout">
-              <span
-                className="eyebrow-mono"
-                style={{ color: 'var(--accent-oak-ink)' }}
-              >
-                MONTAJE CURATORIAL SIN CARGO
-              </span>
-              <p
-                style={{
-                  fontFamily: 'var(--font-serif)',
-                  fontSize: '1.35rem',
-                  lineHeight: 1.25,
-                  margin: 0,
-                  color: 'var(--ink-primary)',
-                }}
-              >
-                “¿Querés que lo hagamos nosotros con luz y perspectiva real?
-                Mandanos tu foto por WhatsApp y en el día te devolvemos 2
-                propuestas a escala.”
-              </p>
-              <div>
-                <a
-                  href={buildWhatsAppUrl(whatsAppMontageMsg)}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="btn-secondary"
-                >
-                  Enviar mi pared por WhatsApp
-                </a>
+            {exportNotice && (
+              <div className="quoter-notice" role="status" aria-live="polite">
+                {exportNotice}
               </div>
-            </div>
+            )}
           </div>
 
-          <div className="wall-controls-panel">
-            <div className="field-group" style={{ marginBottom: 0 }}>
-              <span className="field-label">Fotografía de tu ambiente</span>
-              <label
-                htmlFor="wall-photo-upload"
-                className="btn-secondary"
-                style={{ cursor: 'pointer', width: '100%' }}
-              >
-                {uploadedWallUrl
-                  ? 'Cambiar foto de pared'
-                  : 'Subir foto de mi pared'}
-              </label>
-              <input
-                id="wall-photo-upload"
-                type="file"
-                accept="image/jpeg,image/png,image/webp,image/*"
-                onChange={handleFileUpload}
-                style={{ display: 'none' }}
-              />
-              {uploadedWallUrl && (
-                <button
-                  type="button"
-                  className="btn-ghost"
-                  onClick={() => {
-                    setUploadedWallUrl(null);
-                    setUploadError(null);
-                  }}
-                >
-                  Volver al muro de ensayo
-                </button>
-              )}
-            </div>
-
-            <div className="field-group" style={{ marginBottom: 0 }}>
-              <label htmlFor="wall-artwork-select" className="field-label">
-                Serie fotográfica
-              </label>
-              <select
-                id="wall-artwork-select"
-                className="input-architectural"
-                style={{ fontFamily: 'var(--font-sans)', fontSize: '15px' }}
-                value={currentArtwork.id}
-                onChange={(e) => handleArtworkChange(e.target.value)}
-              >
-                {ARTWORKS.map((art) => (
-                  <option key={art.id} value={art.id}>
-                    {art.title}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div className="field-group" style={{ marginBottom: 0 }}>
-              <span className="field-label">Medida de la obra</span>
-              <div className="option-grid-2">
-                {currentArtwork.sizes.map((sz) => {
-                  const isSelected = sz.id === currentSize.id;
-                  return (
-                    <button
-                      key={sz.id}
-                      type="button"
-                      aria-pressed={isSelected}
-                      className={`option-tile ${isSelected ? 'is-selected' : ''}`}
-                      onClick={() => setSelectedSizeId(sz.id)}
-                    >
-                      <span className="option-tile-title">{sz.label}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            <div className="field-group" style={{ marginBottom: 0 }}>
-              <span className="field-label">Madera del marco</span>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                {FRAME_OPTIONS.map((fr) => {
-                  const isSelected = fr.id === selectedFrameId;
-                  return (
-                    <button
-                      key={fr.id}
-                      type="button"
-                      aria-pressed={isSelected}
-                      className={`option-tile ${isSelected ? 'is-selected' : ''}`}
-                      onClick={() => setSelectedFrameId(fr.id)}
-                    >
-                      <span className="option-tile-title swatch-inline">
-                        <span
-                          className="wood-dot"
-                          style={{ backgroundColor: fr.swatchHex }}
-                        />
-                        {fr.shortLabel}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            <div className="field-group" style={{ marginBottom: 0 }}>
+          {/* Controles Pro del Simulador */}
+          <div className="wall-controls">
+            {/* 1. Foto del ambiente */}
+            <div className="wall-card-group">
               <div
                 style={{
                   display: 'flex',
-                  justifyContent: 'space-between',
                   alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: '8px',
                 }}
               >
-                <label htmlFor="wall-scale-range" className="field-label">
-                  Calibración de ancho de pared
-                </label>
-                <span className="spec-mono" style={{ color: 'var(--ink-primary)' }}>
-                  ~{wallRefWidthCm} cm visibles
+                <span className="eyebrow">
+                  {uploadedWallUrl ? 'Tu ambiente' : 'Ambiente de ejemplo'}
                 </span>
-              </div>
-
-              <div
-                style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}
-                role="group"
-                aria-label="Ancho aproximado de pared visible en la foto"
-              >
-                {WALL_WIDTH_REFS.map((refItem) => {
-                  const active = wallRefWidthCm === refItem.cm;
-                  return (
-                    <button
-                      key={refItem.cm}
-                      type="button"
-                      aria-pressed={active}
-                      className={`preset-chip ${active ? 'is-selected' : ''}`}
-                      onClick={() => setWallRefWidthCm(refItem.cm)}
-                    >
-                      {refItem.cm} cm
-                    </button>
-                  );
-                })}
+                {uploadedWallUrl && (
+                  <button
+                    type="button"
+                    className="text-link"
+                    onClick={() => {
+                      setUploadedWallUrl(null);
+                      setUploadError(null);
+                      setIsCalibratedByRuler(false);
+                      setWallWidthCm(305);
+                      setPositionPct({ x: 50, y: 36 });
+                      setUploadStatus(
+                        'Tu foto se procesa únicamente en tu dispositivo, sin subirse a ningún servidor.'
+                      );
+                    }}
+                  >
+                    Quitar foto
+                  </button>
+                )}
               </div>
 
               <input
-                id="wall-scale-range"
-                type="range"
-                min={200}
-                max={550}
-                step={5}
-                value={wallRefWidthCm}
-                onChange={(e) => setWallRefWidthCm(Number(e.target.value))}
-                className="range-slider"
+                ref={fileInputRef}
+                type="file"
+                accept="image/jpeg,image/png,image/webp,image/avif,image/heic,image/heif"
+                hidden
+                onChange={(e) => {
+                  receivePhotoFile(e.target.files?.[0]);
+                  e.target.value = '';
+                }}
               />
-              <span className="spec-mono">
-                Elegí cuánto ancho de pared abarca tu foto (o ajustá el control)
-                para mantener la escala real entre medidas.
-              </span>
+
+              <button
+                type="button"
+                className="btn-secondary"
+                style={{ width: '100%' }}
+                onClick={() => fileInputRef.current?.click()}
+              >
+                <span>
+                  {uploadedWallUrl
+                    ? 'Cambiar foto de mi pared'
+                    : 'Subir foto de mi pared'}
+                </span>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden="true">
+                  <path d="M12 16V2m-6 6 6-6 6 6M3 14v7h18v-7" />
+                </svg>
+              </button>
+
+              <p className="spec-mono" role="status">
+                {uploadStatus}
+              </p>
             </div>
 
-            <div
-              style={{
-                borderTop: '1px solid var(--border-hairline)',
-                paddingTop: '12px',
-                display: 'flex',
-                flexDirection: 'column',
-                gap: '8px',
-              }}
-            >
-              <span className="spec-mono">{glassLabel}</span>
+            {/* 2. Obra, medida, madera y passepartout en vivo */}
+            <div className="wall-card-group">
+              <label>
+                <span className="field-label">Obra</span>
+                <select
+                  className="select-field"
+                  value={currentArtwork.id}
+                  onChange={(e) => handleArtworkChange(e.target.value)}
+                >
+                  {ARTWORKS.map((art) => (
+                    <option key={art.id} value={art.id}>
+                      {art.title}
+                    </option>
+                  ))}
+                </select>
+              </label>
+
+              <div className="wall-2col">
+                <label>
+                  <span className="field-label">Medida</span>
+                  <select
+                    className="select-field"
+                    value={currentSize.id}
+                    onChange={(e) => handleSizeChange(e.target.value)}
+                  >
+                    {currentArtwork.sizes.map((sz) => (
+                      <option key={sz.id} value={sz.id}>
+                        {sz.label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+
+                <label>
+                  <span className="field-label">Passepartout</span>
+                  <select
+                    className="select-field"
+                    value={matOverrideCm}
+                    onChange={(e) => setMatOverrideCm(Number(e.target.value))}
+                  >
+                    {MAT_OPTIONS_CM.map((cm) => (
+                      <option key={cm} value={cm}>
+                        {cm === 0 ? 'Sin margen' : `${cm} cm`}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+
+              <div>
+                <span className="field-label">Madera del marco</span>
+                <div className="swatch-row" role="group" aria-label="Elegir madera del marco">
+                  {FRAME_OPTIONS.map((fr) => (
+                    <button
+                      key={fr.id}
+                      type="button"
+                      className="swatch-btn"
+                      aria-pressed={selectedFrameId === fr.id}
+                      onClick={() => setSelectedFrameId(fr.id)}
+                    >
+                      <span
+                        className="swatch-dot"
+                        style={{ backgroundColor: fr.swatchHex }}
+                      />
+                      <span>
+                        {fr.id === 'petiribi'
+                          ? 'Petiribí'
+                          : fr.id === 'roble'
+                          ? 'Roble'
+                          : 'Negro Mate'}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            {/* 3. Escala, sombra de caja 3 cm y luz ambiente */}
+            <div className="wall-card-group">
+              <div>
+                <div className="wall-summary-strip">
+                  <label htmlFor="wall-width-slider" className="field-label" style={{ marginBottom: 0 }}>
+                    Ancho visible de pared
+                  </label>
+                  <span className="spec-mono" style={{ color: 'var(--ink-primary)' }}>
+                    {wallWidthCm} cm
+                  </span>
+                </div>
+                <input
+                  id="wall-width-slider"
+                  type="range"
+                  min={160}
+                  max={560}
+                  step={5}
+                  value={wallWidthCm}
+                  className="range-control"
+                  onChange={(e) => {
+                    setWallWidthCm(Number(e.target.value));
+                    setIsCalibratedByRuler(false);
+                  }}
+                />
+              </div>
+
+              <div className="wall-2col">
+                <div>
+                  <span className="field-label">Sombra caja 3 cm</span>
+                  <div className="swatch-row" role="group" aria-label="Dirección de luz">
+                    {LIGHT_DIRECTIONS.map((dir) => (
+                      <button
+                        key={dir.id}
+                        type="button"
+                        className="swatch-btn"
+                        style={{ paddingInline: '6px' }}
+                        aria-pressed={lightDirection === dir.id}
+                        onClick={() => setLightDirection(dir.id)}
+                      >
+                        {dir.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div>
+                  <div className="wall-summary-strip">
+                    <label htmlFor="wall-light-slider" className="field-label" style={{ marginBottom: 0 }}>
+                      Luz ambiente
+                    </label>
+                    <span className="spec-mono">
+                      {Math.round(ambientBrightness * 100)}%
+                    </span>
+                  </div>
+                  <input
+                    id="wall-light-slider"
+                    type="range"
+                    min={0.78}
+                    max={1.12}
+                    step={0.02}
+                    value={ambientBrightness}
+                    className="range-control"
+                    onChange={(e) =>
+                      setAmbientBrightness(Number(e.target.value))
+                    }
+                  />
+                </div>
+              </div>
+            </div>
+
+            {/* 4. Conversión directa: exportar montaje a WhatsApp o comprar */}
+            <div className="wall-card-group">
+              <div className="wall-summary-strip">
+                <div>
+                  <div className="spec-mono">
+                    {currentSize.label} · {currentFrame.shortLabel} ·{' '}
+                    {currentGlass.shortLabel}
+                  </div>
+                  <div className="spec-mono">
+                    Exterior: {formatCm(footprint.totalSpanWidthCm)} ×{' '}
+                    {formatCm(footprint.unitExtHeightCm)} cm
+                  </div>
+                </div>
+                <div className="quoter-value-mono">{formatArs(livePrice)}</div>
+              </div>
+
               <button
                 type="button"
                 className="btn-primary"
                 style={{ width: '100%' }}
+                disabled={exporting}
+                onClick={handleExportAndWhatsApp}
+              >
+                <span>
+                  {exporting
+                    ? 'Generando montaje JPG...'
+                    : 'Descargar y enviar montaje por WhatsApp'}
+                </span>
+                <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden="true">
+                  <path d="M3 17 17 3M4 3h13v13" />
+                </svg>
+              </button>
+
+              <div
+                style={{
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  gap: '12px',
+                  flexWrap: 'wrap',
+                }}
+              >
+                <button
+                  type="button"
+                  className="text-link"
+                  onClick={() =>
+                    onAddToCart({
+                      artwork: currentArtwork,
+                      size: currentSize,
+                      frameId: selectedFrameId,
+                      glassId,
+                      passepartoutCm: matOverrideCm,
+                      unitPriceArs: livePrice,
+                    })
+                  }
+                >
+                  Agregar al carrito
+                </button>
+                <button
+                  type="button"
+                  className="text-link"
+                  onClick={() => onOpenArtworkDetail(currentArtwork)}
+                >
+                  Ver ficha completa
+                </button>
+              </div>
+            </div>
+
+            {/* 5. Respaldo humano del taller */}
+            <div className="wall-assist-box">
+              <h3>¿Querés que lo haga nuestro equipo?</h3>
+              <p className="body-copy">
+                Mandanos tu foto por WhatsApp y en el día te devolvemos 2
+                propuestas a escala con luz y perspectiva real.
+              </p>
+              <a
+                href={buildWhatsAppUrl(buildSpecWhatsAppText(false))}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-link"
                 onClick={() =>
-                  onAddToCart({
-                    artwork: currentArtwork,
-                    size: currentSize,
-                    frameId: selectedFrameId,
-                    glassId: glassId,
-                    unitPriceArs: livePrice,
+                  trackEvent('ContactWhatsApp', {
+                    source: 'wall_concierge',
+                    artwork: currentArtwork.id,
                   })
                 }
               >
-                Agregar al carrito — {formatArs(livePrice)}
-              </button>
+                <span>Pedir 2 fotomontajes sin cargo</span>
+                <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden="true">
+                  <path d="M3 17 17 3M4 3h13v13" />
+                </svg>
+              </a>
             </div>
           </div>
         </div>

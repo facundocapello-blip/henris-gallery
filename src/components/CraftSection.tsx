@@ -1,78 +1,68 @@
 import React from 'react';
+import { CRAFT_PAPER_SRC } from '../data/artworks';
 
 export const CraftSection: React.FC = () => {
   return (
-    <section id="oficio" className="craft-section" aria-label="Oficio y materiales">
-      <div className="gallery-container">
-        <div className="craft-intro">
-          <h2 className="title-serif-lg">
-            Materiales declarados por nombre, gramaje y corte.
+    <section id="oficio" className="craft-section section-pad" aria-label="Oficio y materiales">
+      <div className="wrap">
+        <div className="section-head">
+          <h2 className="section-title">
+            Oficio y <em>materiales</em>
           </h2>
-          <p className="body-copy">
-            Cada pieza sale armada de nuestro taller en Buenos Aires: no usamos
-            foliados sintéticos, acrílicos finos que se arquean ni impresiones
-            láser sobre papel satinado comercial.
-          </p>
         </div>
 
-        <div className="craft-photo-strip">
-          <div className="craft-macro-frame">
+        <div className="craft-grid">
+          <article className="craft-card">
             <img
-              src="./images/detalle-esquina-roble.jpg"
-              alt="Detalle a 45 grados de marco caja en madera maciza con passepartout biselado de algodón"
+              src="./images/detalle-esquina-petiribi.webp"
+              width={895}
+              height={1120}
               loading="lazy"
+              alt="Unión a 45 grados de marco caja en madera maciza de Petiribí"
             />
-          </div>
-          <div className="craft-macro-frame">
-            <img
-              src="./images/detalle-esquina-negro-mate.jpg"
-              alt="Detalle a 45 grados de varilla chata negro mate laqueada a poro cerrado sobre muro mineral"
-              loading="lazy"
-            />
-          </div>
-        </div>
-
-        <div className="craft-columns">
-          <article className="craft-column">
-            <span className="craft-col-number">
-              01 / Madera Maciza Seleccionada
-            </span>
-            <h3 className="craft-col-title">
-              Petiribí y Roble estacionado en perfil caja
+            <h3>
+              <span>01 /</span>
+              Madera maciza seleccionada
             </h3>
             <p className="body-copy">
-              Petiribí y Roble estacionado, encastre a 45° reforzado con espiga
-              interna y profundidad tipo caja de 3 cm para proyectar sombra
-              propia sobre el muro. Terminación a la cera natural mate que deja
-              respirar el poro.
+              Petiribí y Roble estacionado con encastre a 45° y profundidad tipo
+              caja de 3 cm para proyectar sombra propia sobre el muro.
             </p>
           </article>
 
-          <article className="craft-column">
-            <span className="craft-col-number">
-              02 / Impresión Fine Art 310g
-            </span>
-            <h3 className="craft-col-title">
-              Algodón 100% libre de ácido y tintas minerales
+          <article className="craft-card">
+            <img
+              src={CRAFT_PAPER_SRC}
+              width={1536}
+              height={1024}
+              loading="lazy"
+              alt="Detalle macro del borde y trama de copias en papel algodón 310g"
+            />
+            <h3>
+              <span>02 /</span>
+              Impresión Fine Art 310g
             </h3>
             <p className="body-copy">
               Papel 100% algodón libre de ácido con tintas pigmentadas de
-              archivo; negros profundos sin brillo plástico y estabilidad tonal
-              superior a 80 años en condiciones normales de interior.
+              archivo; negros profundos sin brillo plástico ni amarilleo.
             </p>
           </article>
 
-          <article className="craft-column">
-            <span className="craft-col-number">
-              03 / Passepartout y Vidrio Museo
-            </span>
-            <h3 className="craft-col-title">
-              Cámara libre de contacto y filtro antireflejo
+          <article className="craft-card">
+            <img
+              src="./images/detalle-esquina-negro-mate.webp"
+              width={864}
+              height={1152}
+              loading="lazy"
+              alt="Passepartout biselado libre de ácido en marco negro mate con vidrio de conservación"
+            />
+            <h3>
+              <span>03 /</span>
+              Passepartout y vidrio Museo
             </h3>
             <p className="body-copy">
-              Corte biselado limpio que separa físicamente la obra del vidrio
-              evitando adherencias por humedad, y opción antireflejo de museo
-              con filtro UV para ambientes muy luminosos o frente a ventanales.
+              Corte biselado limpio que separa la copia del vidrio y opción
+              antireflejo con filtro UV para ambientes muy luminosos.
             </p>
           </article>
         </div>
