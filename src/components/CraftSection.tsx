@@ -5,14 +5,9 @@ export const CraftSection: React.FC = () => {
     <section id="oficio" className="craft-section" aria-label="Oficio y materiales">
       <div className="gallery-container">
         <div className="craft-intro">
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-            <span className="eyebrow-mono">
-              ESTÁNDAR DE CONSERVACIÓN · CARPINTERÍA Y LABORATORIO PROPIO
-            </span>
-            <h2 className="title-serif-lg">
-              Materiales declarados por nombre, gramaje y corte.
-            </h2>
-          </div>
+          <h2 className="title-serif-lg">
+            Materiales declarados por nombre, gramaje y corte.
+          </h2>
           <p className="body-copy">
             Cada pieza sale armada de nuestro taller en Buenos Aires: no usamos
             foliados sintéticos, acrílicos finos que se arquean ni impresiones

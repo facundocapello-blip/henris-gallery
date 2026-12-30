@@ -28,20 +28,16 @@ export const CatalogSection: React.FC<CatalogSectionProps> = ({
   /**
    * Ritmo editorial de máximo 3 columnas en desktop:
    * - En 'Todas' (6 piezas): [2 + 1], [1 + 2], [2 + 1] (suma exacta de 3 columnas por fila)
-   * - En filtros parciales: si hay 2 piezas -> [2 + 1]; si hay 3 piezas -> [2 + 1] + [2]; etc.
+   * - En filtros parciales: mantiene asimetría limpia sin huecos huérfanos
    */
   const getSpanClass = (item: Artwork, index: number, total: number): string => {
     if (activeCategory === 'Todas') {
       return item.editorialLayout === 'featured' ? 'is-span-2' : 'is-span-1';
     }
-    if (total === 2) {
-      return index === 0 ? 'is-span-2' : 'is-span-1';
-    }
-    if (total === 3) {
+    if (total === 2 || total === 3) {
       return index === 0 ? 'is-span-2' : 'is-span-1';
     }
     if (total === 4) {
-      // [2 + 1] y [1 + 2]
       return index === 0 || index === 3 ? 'is-span-2' : 'is-span-1';
     }
     return item.editorialLayout === 'featured' ? 'is-span-2' : 'is-span-1';
@@ -52,29 +48,35 @@ export const CatalogSection: React.FC<CatalogSectionProps> = ({
       <div className="gallery-container">
         <div className="section-header">
           <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-            <span className="eyebrow-mono">
-              CATÁLOGO CURADO · EDICIONES EN PAPEL HAHNEMÜHLE 310G
-            </span>
             <h2 className="title-serif-lg">Obras y series enmarcadas</h2>
+            <p className="body-copy">
+              Ediciones impresas sobre papel Hahnemühle 100% algodón de 310g y
+              armadas a pedido en nuestro taller de Buenos Aires.
+            </p>
           </div>
 
           <div
             className="filter-bar"
-            role="tablist"
-            aria-label="Filtrar obras por categoría"
+            role="group"
+            aria-label="Filtrar catálogo por serie o escala"
           >
             {CATALOG_CATEGORIES.map((cat) => {
               const isActive = activeCategory === cat;
+              const label =
+                cat === 'Dípticos'
+                  ? 'Sets Dípticos'
+                  : cat === 'Gran Formato'
+                  ? 'Escala +100 cm'
+                  : cat;
               return (
                 <button
                   key={cat}
                   type="button"
-                  role="tab"
-                  aria-selected={isActive}
+                  aria-pressed={isActive}
                   className={`filter-chip ${isActive ? 'is-active' : ''}`}
                   onClick={() => onSelectCategory(cat)}
                 >
-                  {cat}
+                  {label}
                 </button>
               );
             })}
@@ -96,21 +98,12 @@ export const CatalogSection: React.FC<CatalogSectionProps> = ({
               index,
               filteredArtworks.length
             );
+            const shareHref = `?obra=${encodeURIComponent(artwork.id)}`;
 
             return (
               <article
                 key={artwork.id}
                 className={`artwork-entry ${spanClass}`}
-                onClick={() => onOpenArtwork(artwork)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault();
-                    onOpenArtwork(artwork);
-                  }
-                }}
-                tabIndex={0}
-                role="button"
-                aria-label={`Abrir ficha interactiva de ${artwork.title}`}
               >
                 <figure className="artwork-figure">
                   <img
@@ -123,7 +116,25 @@ export const CatalogSection: React.FC<CatalogSectionProps> = ({
 
                 <div className="artwork-meta">
                   <div className="artwork-meta-top">
-                    <h3 className="artwork-title">{artwork.title}</h3>
+                    <h3 className="artwork-title">
+                      <a
+                        href={shareHref}
+                        className="artwork-card-link"
+                        onClick={(e) => {
+                          if (
+                            !e.metaKey &&
+                            !e.ctrlKey &&
+                            !e.shiftKey &&
+                            e.button === 0
+                          ) {
+                            e.preventDefault();
+                            onOpenArtwork(artwork);
+                          }
+                        }}
+                      >
+                        {artwork.title}
+                      </a>
+                    </h3>
                     <span className="price-mono">
                       {formatArs(defaultPrice)}
                     </span>

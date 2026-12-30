@@ -11,8 +11,9 @@ export const Footer: React.FC = () => {
       <div className="gallery-container">
         <div className="footer-grid">
           <div className="footer-col">
-            <span className="eyebrow-mono">01 · TALLER Y RETIRO</span>
-            <h3 className="title-serif-md">Buenos Aires — Cita Previa</h3>
+            <h3 className="title-serif-md">
+              Taller y retiro en Buenos Aires
+            </h3>
             <p className="body-copy">
               Taller propio de carpintería y montaje de conservación en
               Chacarita / Palermo, CABA. Podés retirar tu obra terminada o
@@ -23,7 +24,6 @@ export const Footer: React.FC = () => {
           </div>
 
           <div className="footer-col">
-            <span className="eyebrow-mono">02 · LOGÍSTICA NACIONAL</span>
             <h3 className="title-serif-md">
               Envíos a todo el país en cajón rígido
             </h3>
@@ -39,7 +39,6 @@ export const Footer: React.FC = () => {
           </div>
 
           <div className="footer-col">
-            <span className="eyebrow-mono">03 · CONTACTO DIRECTO</span>
             <h3 className="title-serif-md">Asesoramiento y proyectos</h3>
             <p className="body-copy">
               Atención directa de taller para clientes particulares, estudios de
@@ -50,21 +49,14 @@ export const Footer: React.FC = () => {
               style={{
                 display: 'flex',
                 flexDirection: 'column',
-                gap: '8px',
-                paddingTop: '4px',
+                gap: '4px',
               }}
             >
               <a
                 href={directContactUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="spec-mono"
-                style={{
-                  color: 'var(--ink-primary)',
-                  borderBottom: '1px solid var(--border-hairline)',
-                  alignSelf: 'flex-start',
-                  paddingBottom: '2px',
-                }}
+                className="footer-contact-link"
               >
                 WhatsApp Taller Directo
               </a>
@@ -72,13 +64,7 @@ export const Footer: React.FC = () => {
                 href={GALLERY_INSTAGRAM}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="spec-mono"
-                style={{
-                  color: 'var(--ink-primary)',
-                  borderBottom: '1px solid var(--border-hairline)',
-                  alignSelf: 'flex-start',
-                  paddingBottom: '2px',
-                }}
+                className="footer-contact-link"
               >
                 Instagram · @henrisgallery
               </a>

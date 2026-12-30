@@ -3,6 +3,7 @@ import { CatalogCategory } from '../data/artworks';
 
 interface HeaderProps {
   cartCount: number;
+  activeCategory: CatalogCategory;
   onOpenCart: () => void;
   onNavigateCatalog: (category: CatalogCategory) => void;
   onScrollToSection: (sectionId: string) => void;
@@ -10,6 +11,7 @@ interface HeaderProps {
 
 export const Header: React.FC<HeaderProps> = ({
   cartCount,
+  activeCategory,
   onOpenCart,
   onNavigateCatalog,
   onScrollToSection,
@@ -34,7 +36,10 @@ export const Header: React.FC<HeaderProps> = ({
           className="brand-wordmark"
           onClick={(e) => {
             e.preventDefault();
-            window.scrollTo({ top: 0, behavior: 'smooth' });
+            const reduce = window.matchMedia(
+              '(prefers-reduced-motion: reduce)'
+            ).matches;
+            window.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' });
             setMobileMenuOpen(false);
           }}
         >
@@ -44,21 +49,25 @@ export const Header: React.FC<HeaderProps> = ({
         <nav className="primary-nav" aria-label="Navegación principal">
           <button
             type="button"
-            className="nav-link"
+            className={`nav-link ${activeCategory === 'Todas' ? 'is-active' : ''}`}
             onClick={() => handleNavCatalog('Todas')}
           >
             Colecciones
           </button>
           <button
             type="button"
-            className="nav-link"
+            className={`nav-link ${
+              activeCategory === 'Dípticos' ? 'is-active' : ''
+            }`}
             onClick={() => handleNavCatalog('Dípticos')}
           >
             Dípticos
           </button>
           <button
             type="button"
-            className="nav-link"
+            className={`nav-link ${
+              activeCategory === 'Gran Formato' ? 'is-active' : ''
+            }`}
             onClick={() => handleNavCatalog('Gran Formato')}
           >
             Gran Formato
@@ -84,7 +93,9 @@ export const Header: React.FC<HeaderProps> = ({
             type="button"
             className="cart-trigger"
             onClick={onOpenCart}
-            aria-label={`Abrir carrito con ${cartCount} piezas`}
+            aria-label={`Abrir carrito con ${cartCount} ${
+              cartCount === 1 ? 'pieza' : 'piezas'
+            }`}
           >
             <span>Carrito ({cartCount})</span>
           </button>
@@ -113,14 +124,14 @@ export const Header: React.FC<HeaderProps> = ({
             onClick={() => handleNavCatalog('Todas')}
           >
             <span>Colecciones</span>
-            <span className="spec-mono">06 series</span>
+            <span className="spec-mono">6 series</span>
           </button>
           <button
             type="button"
             className="mobile-nav-link"
             onClick={() => handleNavCatalog('Dípticos')}
           >
-            <span>Dípticos</span>
+            <span>Dípticos y Trípticos</span>
             <span className="spec-mono">Living 2,00–2,60 m</span>
           </button>
           <button

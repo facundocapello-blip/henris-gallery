@@ -1,11 +1,13 @@
-import React, { useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import {
   ARTWORKS,
   Artwork,
+  CATALOG_CATEGORIES,
   CatalogCategory,
   FRAME_OPTIONS,
   FrameOptionId,
   GLASS_OPTIONS,
+  GlassOptionId,
 } from './data/artworks';
 import { Header } from './components/Header';
 import { Hero } from './components/Hero';
@@ -24,29 +26,190 @@ import {
 import { CartDrawer, CartEntry } from './components/CartDrawer';
 import { Footer } from './components/Footer';
 
+const CART_STORAGE_KEY = 'henris_gallery_cart_v1';
+
+function readInitialCart(): CartEntry[] {
+  try {
+    const raw = window.localStorage.getItem(CART_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+function parseUrlState(): {
+  category: CatalogCategory;
+  artwork: Artwork | null;
+  initialConfig?: {
+    sizeId?: string;
+    frameId?: FrameOptionId;
+    glassId?: GlassOptionId;
+  };
+} {
+  const params = new URLSearchParams(window.location.search);
+  const catParam = params.get('categoria') as CatalogCategory | null;
+  const category =
+    catParam && CATALOG_CATEGORIES.includes(catParam) ? catParam : 'Todas';
+
+  const obraId = params.get('obra');
+  const artwork = obraId
+    ? ARTWORKS.find((item) => item.id === obraId) ?? null
+    : null;
+
+  const sizeId = params.get('medida') ?? undefined;
+  const frameId = (params.get('marco') as FrameOptionId | null) ?? undefined;
+  const glassId = (params.get('vidrio') as GlassOptionId | null) ?? undefined;
+
+  return {
+    category,
+    artwork,
+    initialConfig: artwork ? { sizeId, frameId, glassId } : undefined,
+  };
+}
+
 export const App: React.FC = () => {
-  const [activeCategory, setActiveCategory] =
-    useState<CatalogCategory>('Todas');
-  const [selectedArtwork, setSelectedArtwork] = useState<Artwork | null>(null);
+  const initialUrl = parseUrlState();
+
+  const [activeCategory, setActiveCategory] = useState<CatalogCategory>(
+    initialUrl.category
+  );
+  const [selectedArtwork, setSelectedArtwork] = useState<Artwork | null>(
+    initialUrl.artwork
+  );
+  const [modalInitialConfig, setModalInitialConfig] = useState<
+    | {
+        sizeId?: string;
+        frameId?: FrameOptionId;
+        glassId?: GlassOptionId;
+      }
+    | undefined
+  >(initialUrl.initialConfig);
   const [cartOpen, setCartOpen] = useState<boolean>(false);
-  const [cartItems, setCartItems] = useState<CartEntry[]>([]);
+  const [cartItems, setCartItems] = useState<CartEntry[]>(readInitialCart);
   const [wallPreset, setWallPreset] = useState<{
     artworkId: string;
     sizeId: string;
     frameId: FrameOptionId;
   } | null>(null);
 
+  // Persistencia de carrito en localStorage
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(cartItems));
+    } catch {
+      // ignore storage quota errors
+    }
+  }, [cartItems]);
+
+  // Soporte real para botón Atrás / Adelante del navegador (móvil y escritorio)
+  useEffect(() => {
+    const handlePopState = () => {
+      const next = parseUrlState();
+      setActiveCategory(next.category);
+      setSelectedArtwork(next.artwork);
+      setModalInitialConfig(next.initialConfig);
+    };
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
+
+  const writeUrl = useCallback(
+    (
+      nextCategory: CatalogCategory,
+      obra: {
+        id: string;
+        sizeId?: string;
+        frameId?: FrameOptionId;
+        glassId?: GlassOptionId;
+      } | null,
+      mode: 'push' | 'replace'
+    ) => {
+      const params = new URLSearchParams();
+      if (nextCategory !== 'Todas') {
+        params.set('categoria', nextCategory);
+      }
+      if (obra) {
+        params.set('obra', obra.id);
+        if (obra.sizeId) params.set('medida', obra.sizeId);
+        if (obra.frameId) params.set('marco', obra.frameId);
+        if (obra.glassId) params.set('vidrio', obra.glassId);
+      }
+      const query = params.toString();
+      const nextUrl = `${window.location.pathname}${
+        query ? `?${query}` : ''
+      }${window.location.hash}`;
+
+      if (mode === 'push') {
+        window.history.pushState(null, '', nextUrl);
+      } else {
+        window.history.replaceState(null, '', nextUrl);
+      }
+    },
+    []
+  );
+
   const scrollToSection = (sectionId: string) => {
     const el = document.getElementById(sectionId);
     if (el) {
-      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      const reduce = window.matchMedia(
+        '(prefers-reduced-motion: reduce)'
+      ).matches;
+      el.scrollIntoView({
+        behavior: reduce ? 'auto' : 'smooth',
+        block: 'start',
+      });
     }
+  };
+
+  const handleSelectCategory = (category: CatalogCategory) => {
+    setActiveCategory(category);
+    writeUrl(category, null, 'replace');
   };
 
   const handleNavigateCatalog = (category: CatalogCategory) => {
     setActiveCategory(category);
+    writeUrl(category, null, 'replace');
     scrollToSection('colecciones');
   };
+
+  const handleOpenArtwork = (artwork: Artwork) => {
+    setModalInitialConfig(undefined);
+    setSelectedArtwork(artwork);
+    writeUrl(
+      activeCategory,
+      {
+        id: artwork.id,
+        sizeId: artwork.defaultSizeId,
+        frameId: artwork.defaultFrameId,
+        glassId: artwork.defaultGlassId,
+      },
+      'push'
+    );
+  };
+
+  const handleCloseArtwork = () => {
+    if (!selectedArtwork) return;
+    setSelectedArtwork(null);
+    writeUrl(activeCategory, null, 'push');
+  };
+
+  const handleModalConfigChange = useCallback(
+    (
+      artworkId: string,
+      sizeId: string,
+      frameId: FrameOptionId,
+      glassId: GlassOptionId
+    ) => {
+      writeUrl(
+        activeCategory,
+        { id: artworkId, sizeId, frameId, glassId },
+        'replace'
+      );
+    },
+    [activeCategory, writeUrl]
+  );
 
   const handleAddArtworkToCart = (configured: ConfiguredCartItem) => {
     const frameObj =
@@ -72,14 +235,21 @@ export const App: React.FC = () => {
           title: configured.artwork.title,
           code: configured.artwork.code,
           specSummary,
-          thumbSrc: configured.artwork.images.ambiente,
           unitPriceArs: configured.unitPriceArs,
           quantity: 1,
+          artworkConfig: {
+            artworkId: configured.artwork.id,
+            sizeId: configured.size.id,
+            frameId: configured.frameId,
+          },
         },
       ];
     });
 
-    setSelectedArtwork(null);
+    if (selectedArtwork) {
+      setSelectedArtwork(null);
+      writeUrl(activeCategory, null, 'replace');
+    }
     setCartOpen(true);
   };
 
@@ -100,9 +270,9 @@ export const App: React.FC = () => {
           title: payload.title,
           code: 'TALLER-MEDIDA',
           specSummary: payload.specSummary,
-          thumbSrc: './images/detalle-esquina-roble.jpg',
           unitPriceArs: payload.unitPriceArs,
           quantity: 1,
+          customPreview: payload.customPreview,
         },
       ];
     });
@@ -111,13 +281,11 @@ export const App: React.FC = () => {
 
   const handleUpdateQty = (key: string, delta: number) => {
     setCartItems((prev) =>
-      prev
-        .map((item) =>
-          item.key === key
-            ? { ...item, quantity: Math.max(0, item.quantity + delta) }
-            : item
-        )
-        .filter((item) => item.quantity > 0)
+      prev.map((item) =>
+        item.key === key
+          ? { ...item, quantity: Math.max(1, item.quantity + delta) }
+          : item
+      )
     );
   };
 
@@ -136,6 +304,7 @@ export const App: React.FC = () => {
       frameId,
     });
     setSelectedArtwork(null);
+    writeUrl(activeCategory, null, 'replace');
     setTimeout(() => {
       scrollToSection('probalo-en-tu-pared');
     }, 60);
@@ -146,47 +315,57 @@ export const App: React.FC = () => {
     0
   );
 
+  const isOverlayOpen = Boolean(selectedArtwork || cartOpen);
+
   return (
     <div>
-      <Header
-        cartCount={totalCartCount}
-        onOpenCart={() => setCartOpen(true)}
-        onNavigateCatalog={handleNavigateCatalog}
-        onScrollToSection={scrollToSection}
-      />
-
-      <main>
-        <Hero
-          featuredDiptych={ARTWORKS[0]}
-          onExploreCollections={() => handleNavigateCatalog('Todas')}
-          onGoCustomFraming={() => scrollToSection('enmarcado-a-medida')}
-          onOpenFeaturedArtwork={(art) => setSelectedArtwork(art)}
-        />
-
-        <IntentStrip
-          onSelectCategory={handleNavigateCatalog}
-          onScrollToCustomFraming={() => scrollToSection('enmarcado-a-medida')}
-        />
-
-        <CatalogSection
-          artworks={ARTWORKS}
+      <div inert={isOverlayOpen ? true : undefined}>
+        <Header
+          cartCount={totalCartCount}
           activeCategory={activeCategory}
-          onSelectCategory={setActiveCategory}
-          onOpenArtwork={(art) => setSelectedArtwork(art)}
+          onOpenCart={() => setCartOpen(true)}
+          onNavigateCatalog={handleNavigateCatalog}
+          onScrollToSection={scrollToSection}
         />
 
-        <CraftSection />
+        <main>
+          <Hero
+            featuredDiptych={ARTWORKS[0]}
+            onExploreCollections={() => handleNavigateCatalog('Todas')}
+            onGoCustomFraming={() => scrollToSection('enmarcado-a-medida')}
+            onOpenFeaturedArtwork={handleOpenArtwork}
+          />
 
-        <CustomFramingQuoter onAddCustomToCart={handleAddCustomFrameToCart} />
+          <IntentStrip
+            onSelectCategory={handleNavigateCatalog}
+            onScrollToCustomFraming={() => scrollToSection('enmarcado-a-medida')}
+          />
 
-        <WallTesterSection presetSelection={wallPreset} />
-      </main>
+          <CatalogSection
+            artworks={ARTWORKS}
+            activeCategory={activeCategory}
+            onSelectCategory={handleSelectCategory}
+            onOpenArtwork={handleOpenArtwork}
+          />
 
-      <Footer />
+          <CraftSection />
+
+          <CustomFramingQuoter onAddCustomToCart={handleAddCustomFrameToCart} />
+
+          <WallTesterSection
+            presetSelection={wallPreset}
+            onAddToCart={handleAddArtworkToCart}
+          />
+        </main>
+
+        <Footer />
+      </div>
 
       <ArtworkDetailModal
         artwork={selectedArtwork}
-        onClose={() => setSelectedArtwork(null)}
+        initialConfig={modalInitialConfig}
+        onClose={handleCloseArtwork}
+        onConfigChange={handleModalConfigChange}
         onAddToCart={handleAddArtworkToCart}
         onLoadInWallTester={handleLoadInWallTester}
       />

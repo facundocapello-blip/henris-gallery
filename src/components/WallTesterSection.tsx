@@ -5,9 +5,12 @@ import {
   FRAME_OPTIONS,
   FrameOptionId,
   buildWhatsAppUrl,
+  calculateArtworkPrice,
   calculateWallFootprint,
+  formatArs,
 } from '../data/artworks';
 import { FramedArtworkPreview } from './FramedArtworkPreview';
+import { ConfiguredCartItem } from './ArtworkDetailModal';
 
 interface WallTesterSectionProps {
   presetSelection: {
@@ -15,10 +18,18 @@ interface WallTesterSectionProps {
     sizeId: string;
     frameId: FrameOptionId;
   } | null;
+  onAddToCart: (item: ConfiguredCartItem) => void;
 }
+
+const WALL_WIDTH_REFS = [
+  { label: 'Pared chica (240 cm)', cm: 240 },
+  { label: 'Living estándar (340 cm)', cm: 340 },
+  { label: 'Paño amplio (450 cm)', cm: 450 },
+];
 
 export const WallTesterSection: React.FC<WallTesterSectionProps> = ({
   presetSelection,
+  onAddToCart,
 }) => {
   const [selectedArtworkId, setSelectedArtworkId] = useState<string>(
     ARTWORKS[0].id
@@ -29,6 +40,8 @@ export const WallTesterSection: React.FC<WallTesterSectionProps> = ({
   const [selectedFrameId, setSelectedFrameId] =
     useState<FrameOptionId>('petiribi');
   const [uploadedWallUrl, setUploadedWallUrl] = useState<string | null>(null);
+  const [uploadError, setUploadError] = useState<string | null>(null);
+  const [wallRefWidthCm, setWallRefWidthCm] = useState<number>(340);
   const [pxPerCm, setPxPerCm] = useState<number>(1.85);
   const [positionPct, setPositionPct] = useState<{ x: number; y: number }>({
     x: 50,
@@ -58,7 +71,6 @@ export const WallTesterSection: React.FC<WallTesterSectionProps> = ({
     }
   }, [presetSelection]);
 
-  // Limpieza de ObjectURL al cambiar imagen
   useEffect(() => {
     return () => {
       if (uploadedWallUrl) {
@@ -66,6 +78,17 @@ export const WallTesterSection: React.FC<WallTesterSectionProps> = ({
       }
     };
   }, [uploadedWallUrl]);
+
+  // Calibra pxPerCm en base al ancho del contenedor y el ancho físico estimado de la pared en la foto
+  const calibrateToWallCm = (targetWallCm: number) => {
+    setWallRefWidthCm(targetWallCm);
+    const stageWidth = stageRef.current?.getBoundingClientRect().width ?? 640;
+    const computed = Math.min(
+      3.1,
+      Math.max(0.85, Math.round((stageWidth / targetWallCm) * 100) / 100)
+    );
+    setPxPerCm(computed);
+  };
 
   const currentArtwork: Artwork =
     ARTWORKS.find((a) => a.id === selectedArtworkId) ?? ARTWORKS[0];
@@ -75,6 +98,11 @@ export const WallTesterSection: React.FC<WallTesterSectionProps> = ({
   const currentFrame =
     FRAME_OPTIONS.find((f) => f.id === selectedFrameId) ?? FRAME_OPTIONS[0];
   const footprint = calculateWallFootprint(currentSize);
+  const livePrice = calculateArtworkPrice(
+    currentSize,
+    selectedFrameId,
+    currentArtwork.defaultGlassId
+  );
 
   const handleArtworkChange = (newId: string) => {
     const found = ARTWORKS.find((a) => a.id === newId) ?? ARTWORKS[0];
@@ -86,6 +114,17 @@ export const WallTesterSection: React.FC<WallTesterSectionProps> = ({
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    setUploadError(null);
+    if (
+      /\.heic$|\.heif$/i.test(file.name) ||
+      file.type === 'image/heic' ||
+      file.type === 'image/heif'
+    ) {
+      setUploadError(
+        'Los archivos .HEIC de iPhone no pueden previsualizarse directo en algunos navegadores. Elegí una foto JPG/PNG o envianos esta misma foto por WhatsApp.'
+      );
+      return;
+    }
     const nextUrl = URL.createObjectURL(file);
     setUploadedWallUrl(nextUrl);
     setPositionPct({ x: 50, y: 44 });
@@ -120,7 +159,7 @@ export const WallTesterSection: React.FC<WallTesterSectionProps> = ({
     });
   };
 
-  const handlePointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
+  const stopDragging = (e: React.PointerEvent<HTMLDivElement>) => {
     document.body.style.userSelect = '';
     if (dragStateRef.current.dragging) {
       dragStateRef.current.dragging = false;
@@ -129,6 +168,23 @@ export const WallTesterSection: React.FC<WallTesterSectionProps> = ({
       } catch {
         // ignore if pointer already released
       }
+    }
+  };
+
+  const handleKeyboardMove = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    const step = e.shiftKey ? 8 : 2;
+    if (e.key === 'ArrowLeft') {
+      e.preventDefault();
+      setPositionPct((prev) => ({ ...prev, x: Math.max(12, prev.x - step) }));
+    } else if (e.key === 'ArrowRight') {
+      e.preventDefault();
+      setPositionPct((prev) => ({ ...prev, x: Math.min(88, prev.x + step) }));
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      setPositionPct((prev) => ({ ...prev, y: Math.max(15, prev.y - step) }));
+    } else if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      setPositionPct((prev) => ({ ...prev, y: Math.min(85, prev.y + step) }));
     }
   };
 
@@ -154,19 +210,15 @@ export const WallTesterSection: React.FC<WallTesterSectionProps> = ({
             maxWidth: '720px',
           }}
         >
-          <span className="eyebrow-mono">
-            PREVISUALIZACIÓN EN CLIENTE · PRIVACIDAD 100% LOCAL
-          </span>
           <h2 className="title-serif-lg">Probalo sobre tu propia pared.</h2>
           <p className="body-copy">
-            Subí una foto frontal de tu ambiente para arrastrar y ajustar la
+            Subí una foto frontal de tu ambiente para ubicar y calibrar la
             escala de cada serie cambiando tamaño y madera en vivo. La imagen se
-            procesa únicamente en tu navegador.
+            procesa únicamente en tu dispositivo, sin enviarse a servidores.
           </p>
         </div>
 
         <div className="wall-tester-grid">
-          {/* Lienzo interactivo */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
             <div ref={stageRef} className="wall-stage">
               {uploadedWallUrl ? (
@@ -174,6 +226,12 @@ export const WallTesterSection: React.FC<WallTesterSectionProps> = ({
                   src={uploadedWallUrl}
                   alt="Foto subida de tu pared"
                   className="wall-stage-bg"
+                  onError={() => {
+                    setUploadedWallUrl(null);
+                    setUploadError(
+                      'No pudimos leer ese archivo de imagen en el navegador. Probá con una foto JPG o PNG, o envianosla por WhatsApp.'
+                    );
+                  }}
                 />
               ) : (
                 <div className="wall-default-backdrop">
@@ -189,14 +247,13 @@ export const WallTesterSection: React.FC<WallTesterSectionProps> = ({
                       gap: '8px',
                     }}
                   >
-                    <span className="eyebrow-mono">
-                      MURO DE REFERENCIA · SUBÍ TU FOTO PARA REEMPLAZARLO
+                    <span className="spec-mono" style={{ color: 'var(--ink-primary)' }}>
+                      Muro de ensayo (340 cm de ancho)
                     </span>
-                    <span className="spec-mono" style={{ fontSize: '11px' }}>
-                      Arrastrá la obra para ubicarla
+                    <span className="spec-mono">
+                      Arrastrá la obra o usá las flechas del teclado
                     </span>
                   </div>
-                  {/* Banco arquitectónico sutil como referencia espacial inicial */}
                   <div
                     style={{
                       alignSelf: 'center',
@@ -219,12 +276,15 @@ export const WallTesterSection: React.FC<WallTesterSectionProps> = ({
                 }}
                 onPointerDown={handlePointerDown}
                 onPointerMove={handlePointerMove}
-                onPointerUp={handlePointerUp}
-                role="slider"
-                aria-label="Obra arrastrable sobre la pared"
-                aria-valuetext={`Posición horizontal ${Math.round(
+                onPointerUp={stopDragging}
+                onPointerCancel={stopDragging}
+                onKeyDown={handleKeyboardMove}
+                role="group"
+                aria-label={`Obra ubicable ${currentArtwork.title} (${footprint.totalSpanWidthCm} por ${footprint.unitExtHeightCm} cm). Posición horizontal ${Math.round(
                   positionPct.x
-                )}%, vertical ${Math.round(positionPct.y)}%`}
+                )}%, vertical ${Math.round(
+                  positionPct.y
+                )}%. Usá las flechas del teclado para moverla.`}
                 tabIndex={0}
               >
                 <FramedArtworkPreview
@@ -244,7 +304,7 @@ export const WallTesterSection: React.FC<WallTesterSectionProps> = ({
                   border: '1px solid var(--border-hairline)',
                   padding: '6px 10px',
                   fontFamily: 'var(--font-mono)',
-                  fontSize: '11px',
+                  fontSize: '12px',
                 }}
               >
                 {currentArtwork.title} · {footprint.totalSpanWidthCm} ×{' '}
@@ -252,9 +312,26 @@ export const WallTesterSection: React.FC<WallTesterSectionProps> = ({
               </div>
             </div>
 
-            {/* Bloque de montaje asistido por el equipo */}
+            {uploadError && (
+              <div
+                role="alert"
+                className="spec-mono"
+                style={{
+                  padding: '10px 14px',
+                  backgroundColor: 'var(--bg-secondary)',
+                  border: '1px solid var(--ink-primary)',
+                  color: 'var(--ink-primary)',
+                }}
+              >
+                {uploadError}
+              </div>
+            )}
+
             <div className="concierge-callout">
-              <span className="eyebrow-mono" style={{ color: 'var(--accent-oak)' }}>
+              <span
+                className="eyebrow-mono"
+                style={{ color: 'var(--accent-oak-ink)' }}
+              >
                 MONTAJE CURATORIAL SIN CARGO
               </span>
               <p
@@ -283,21 +360,22 @@ export const WallTesterSection: React.FC<WallTesterSectionProps> = ({
             </div>
           </div>
 
-          {/* Controles del probador */}
           <div className="wall-controls-panel">
             <div className="field-group" style={{ marginBottom: 0 }}>
-              <span className="field-label">01 · Fotografía de tu ambiente</span>
+              <span className="field-label">Fotografía de tu ambiente</span>
               <label
                 htmlFor="wall-photo-upload"
-                className="btn-primary"
+                className="btn-secondary"
                 style={{ cursor: 'pointer', width: '100%' }}
               >
-                {uploadedWallUrl ? 'Cambiar foto de pared' : 'Subir foto de mi pared'}
+                {uploadedWallUrl
+                  ? 'Cambiar foto de pared'
+                  : 'Subir foto de mi pared'}
               </label>
               <input
                 id="wall-photo-upload"
                 type="file"
-                accept="image/*"
+                accept="image/jpeg,image/png,image/webp,image/*"
                 onChange={handleFileUpload}
                 style={{ display: 'none' }}
               />
@@ -305,7 +383,10 @@ export const WallTesterSection: React.FC<WallTesterSectionProps> = ({
                 <button
                   type="button"
                   className="btn-ghost"
-                  onClick={() => setUploadedWallUrl(null)}
+                  onClick={() => {
+                    setUploadedWallUrl(null);
+                    setUploadError(null);
+                  }}
                 >
                   Volver al muro de ensayo
                 </button>
@@ -314,12 +395,12 @@ export const WallTesterSection: React.FC<WallTesterSectionProps> = ({
 
             <div className="field-group" style={{ marginBottom: 0 }}>
               <label htmlFor="wall-artwork-select" className="field-label">
-                02 · Serie fotográfica
+                Serie fotográfica
               </label>
               <select
                 id="wall-artwork-select"
                 className="input-architectural"
-                style={{ fontFamily: 'var(--font-sans)', fontSize: '14px' }}
+                style={{ fontFamily: 'var(--font-sans)', fontSize: '15px' }}
                 value={currentArtwork.id}
                 onChange={(e) => handleArtworkChange(e.target.value)}
               >
@@ -332,44 +413,48 @@ export const WallTesterSection: React.FC<WallTesterSectionProps> = ({
             </div>
 
             <div className="field-group" style={{ marginBottom: 0 }}>
-              <span className="field-label">03 · Medida de la obra</span>
+              <span className="field-label">Medida de la obra</span>
               <div className="option-grid-2">
-                {currentArtwork.sizes.map((sz) => (
-                  <button
-                    key={sz.id}
-                    type="button"
-                    className={`option-tile ${
-                      sz.id === currentSize.id ? 'is-selected' : ''
-                    }`}
-                    onClick={() => setSelectedSizeId(sz.id)}
-                  >
-                    <span className="option-tile-title">{sz.label}</span>
-                  </button>
-                ))}
+                {currentArtwork.sizes.map((sz) => {
+                  const isSelected = sz.id === currentSize.id;
+                  return (
+                    <button
+                      key={sz.id}
+                      type="button"
+                      aria-pressed={isSelected}
+                      className={`option-tile ${isSelected ? 'is-selected' : ''}`}
+                      onClick={() => setSelectedSizeId(sz.id)}
+                    >
+                      <span className="option-tile-title">{sz.label}</span>
+                    </button>
+                  );
+                })}
               </div>
             </div>
 
             <div className="field-group" style={{ marginBottom: 0 }}>
-              <span className="field-label">04 · Madera del marco</span>
+              <span className="field-label">Madera del marco</span>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                {FRAME_OPTIONS.map((fr) => (
-                  <button
-                    key={fr.id}
-                    type="button"
-                    className={`option-tile ${
-                      fr.id === selectedFrameId ? 'is-selected' : ''
-                    }`}
-                    onClick={() => setSelectedFrameId(fr.id)}
-                  >
-                    <span className="option-tile-title swatch-inline">
-                      <span
-                        className="wood-dot"
-                        style={{ backgroundColor: fr.swatchHex }}
-                      />
-                      {fr.shortLabel}
-                    </span>
-                  </button>
-                ))}
+                {FRAME_OPTIONS.map((fr) => {
+                  const isSelected = fr.id === selectedFrameId;
+                  return (
+                    <button
+                      key={fr.id}
+                      type="button"
+                      aria-pressed={isSelected}
+                      className={`option-tile ${isSelected ? 'is-selected' : ''}`}
+                      onClick={() => setSelectedFrameId(fr.id)}
+                    >
+                      <span className="option-tile-title swatch-inline">
+                        <span
+                          className="wood-dot"
+                          style={{ backgroundColor: fr.swatchHex }}
+                        />
+                        {fr.shortLabel}
+                      </span>
+                    </button>
+                  );
+                })}
               </div>
             </div>
 
@@ -382,26 +467,83 @@ export const WallTesterSection: React.FC<WallTesterSectionProps> = ({
                 }}
               >
                 <label htmlFor="wall-scale-range" className="field-label">
-                  05 · Distancia de tu foto (Escala)
+                  Calibración de ancho de pared
                 </label>
-                <span className="spec-mono" style={{ fontSize: '11px' }}>
-                  {Math.round((pxPerCm / 1.85) * 100)}%
+                <span className="spec-mono" style={{ color: 'var(--ink-primary)' }}>
+                  ~{wallRefWidthCm} cm visibles
                 </span>
               </div>
+
+              <div
+                style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}
+                role="group"
+                aria-label="Ancho aproximado de pared visible en la foto"
+              >
+                {WALL_WIDTH_REFS.map((refItem) => {
+                  const active = wallRefWidthCm === refItem.cm;
+                  return (
+                    <button
+                      key={refItem.cm}
+                      type="button"
+                      aria-pressed={active}
+                      className={`preset-chip ${active ? 'is-selected' : ''}`}
+                      onClick={() => calibrateToWallCm(refItem.cm)}
+                    >
+                      {refItem.cm} cm
+                    </button>
+                  );
+                })}
+              </div>
+
               <input
                 id="wall-scale-range"
                 type="range"
-                min={0.9}
+                min={0.85}
                 max={3.1}
                 step={0.05}
                 value={pxPerCm}
-                onChange={(e) => setPxPerCm(Number(e.target.value))}
+                onChange={(e) => {
+                  const nextPx = Number(e.target.value);
+                  setPxPerCm(nextPx);
+                  const stageWidth =
+                    stageRef.current?.getBoundingClientRect().width ?? 640;
+                  setWallRefWidthCm(
+                    Math.round(stageWidth / Math.max(0.85, nextPx) / 5) * 5
+                  );
+                }}
                 className="range-slider"
               />
-              <span className="spec-mono" style={{ fontSize: '11px' }}>
-                Ajustá este control según cuán cerca o lejos tomaste la foto de
-                la pared. Las proporciones entre medidas se mantienen exactas.
+              <span className="spec-mono">
+                Elegí cuánto ancho de pared abarca tu foto (o ajustá el control)
+                para mantener la escala real entre medidas.
               </span>
+            </div>
+
+            <div
+              style={{
+                borderTop: '1px solid var(--border-hairline)',
+                paddingTop: '12px',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '8px',
+              }}
+            >
+              <button
+                type="button"
+                className="btn-primary"
+                style={{ width: '100%' }}
+                onClick={() =>
+                  onAddToCart({
+                    artwork: currentArtwork,
+                    size: currentSize,
+                    frameId: selectedFrameId,
+                    glassId: currentArtwork.defaultGlassId,
+                    unitPriceArs: livePrice,
+                  })
+                }
+              >
+                Agregar al carrito — {formatArs(livePrice)}
+              </button>
             </div>
           </div>
         </div>

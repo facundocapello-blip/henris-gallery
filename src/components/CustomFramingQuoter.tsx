@@ -17,6 +17,13 @@ export interface CustomFrameCartPayload {
   title: string;
   specSummary: string;
   unitPriceArs: number;
+  customPreview: {
+    widthCm: number;
+    heightCm: number;
+    outerWidthCm: number;
+    outerHeightCm: number;
+    woodHex: string;
+  };
 }
 
 interface CustomFramingQuoterProps {
@@ -35,6 +42,7 @@ export const CustomFramingQuoter: React.FC<CustomFramingQuoterProps> = ({
 }) => {
   const [widthInput, setWidthInput] = useState<string>('50');
   const [heightInput, setHeightInput] = useState<string>('70');
+  const [clampNotice, setClampNotice] = useState<string | null>(null);
   const [workType, setWorkType] = useState<CustomWorkTypeId>('lamina');
   const [wood, setWood] = useState<CustomWoodId>('petiribi');
   const [matCm, setMatCm] = useState<CustomMatCm>(5);
@@ -42,13 +50,15 @@ export const CustomFramingQuoter: React.FC<CustomFramingQuoterProps> = ({
 
   const rawW = Number(widthInput);
   const rawH = Number(heightInput);
-  const outOfBounds =
-    Number.isNaN(rawW) ||
-    Number.isNaN(rawH) ||
-    rawW < 20 ||
-    rawW > 160 ||
-    rawH < 20 ||
-    rawH > 160;
+  const liveOutOfBounds =
+    widthInput.trim() !== '' &&
+    heightInput.trim() !== '' &&
+    (Number.isNaN(rawW) ||
+      Number.isNaN(rawH) ||
+      rawW < 20 ||
+      rawW > 160 ||
+      rawH < 20 ||
+      rawH > 160);
 
   const quote = calculateCustomFrameQuote({
     widthCm: Number.isNaN(rawW) ? 50 : rawW,
@@ -89,13 +99,24 @@ export const CustomFramingQuoter: React.FC<CustomFramingQuoterProps> = ({
     'Quedo atento para coordinar recepción o retiro de la obra en Buenos Aires.',
   ].join('\n');
 
-  // Escala visual proporcional para el esquema técnico del marco cotizado
   const maxOuter = Math.max(quote.outerWidthCm, quote.outerHeightCm);
   const svgScale = 150 / maxOuter;
   const drawOuterW = quote.outerWidthCm * svgScale;
   const drawOuterH = quote.outerHeightCm * svgScale;
   const drawWorkW = quote.clampedW * svgScale;
   const drawWorkH = quote.clampedH * svgScale;
+
+  const handleClampBlur = () => {
+    if (liveOutOfBounds) {
+      setClampNotice(
+        `Ajustado al rango online de taller (20 a 160 cm): ${quote.clampedW} × ${quote.clampedH} cm. Para formatos especiales mayores escribinos por WhatsApp.`
+      );
+    } else {
+      setClampNotice(null);
+    }
+    setWidthInput(String(quote.clampedW));
+    setHeightInput(String(quote.clampedH));
+  };
 
   return (
     <section
@@ -112,9 +133,6 @@ export const CustomFramingQuoter: React.FC<CustomFramingQuoterProps> = ({
             maxWidth: '720px',
           }}
         >
-          <span className="eyebrow-mono">
-            TALLER DE ENMARCADO A MEDIDA · RECEPCIÓN EN BUENOS AIRES
-          </span>
           <h2 className="title-serif-lg">
             Cotizá el marco para tu propia obra, lámina o fotografía.
           </h2>
@@ -126,7 +144,6 @@ export const CustomFramingQuoter: React.FC<CustomFramingQuoterProps> = ({
         </div>
 
         <div className="quoter-layout">
-          {/* Panel de parámetros */}
           <div className="quoter-form-panel">
             <div className="field-group">
               <div
@@ -139,29 +156,34 @@ export const CustomFramingQuoter: React.FC<CustomFramingQuoterProps> = ({
                 }}
               >
                 <span className="field-label">
-                  01 · Dimensiones de tu obra (20 a 160 cm)
+                  Dimensiones de tu obra (20 a 160 cm)
                 </span>
-                <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
-                  {PRESET_DIMENSIONS.map((preset) => (
-                    <button
-                      key={preset.label}
-                      type="button"
-                      className="spec-mono"
-                      style={{
-                        border: '1px solid var(--border-hairline)',
-                        padding: '4px 8px',
-                        fontSize: '10.5px',
-                        minHeight: '32px',
-                        backgroundColor: 'var(--bg-secondary)',
-                      }}
-                      onClick={() => {
-                        setWidthInput(String(preset.w));
-                        setHeightInput(String(preset.h));
-                      }}
-                    >
-                      {preset.label}
-                    </button>
-                  ))}
+                <div
+                  style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}
+                  role="group"
+                  aria-label="Medidas frecuentes"
+                >
+                  {PRESET_DIMENSIONS.map((preset) => {
+                    const isPresetActive =
+                      quote.clampedW === preset.w && quote.clampedH === preset.h;
+                    return (
+                      <button
+                        key={preset.label}
+                        type="button"
+                        aria-pressed={isPresetActive}
+                        className={`preset-chip ${
+                          isPresetActive ? 'is-selected' : ''
+                        }`}
+                        onClick={() => {
+                          setClampNotice(null);
+                          setWidthInput(String(preset.w));
+                          setHeightInput(String(preset.h));
+                        }}
+                      >
+                        {preset.label}
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
 
@@ -170,7 +192,7 @@ export const CustomFramingQuoter: React.FC<CustomFramingQuoterProps> = ({
                   <label
                     htmlFor="custom-width-cm"
                     className="spec-mono"
-                    style={{ display: 'block', marginBottom: '4px', fontSize: '11px' }}
+                    style={{ display: 'block', marginBottom: '4px' }}
                   >
                     Ancho (cm)
                   </label>
@@ -182,15 +204,18 @@ export const CustomFramingQuoter: React.FC<CustomFramingQuoterProps> = ({
                     inputMode="numeric"
                     className="input-architectural"
                     value={widthInput}
-                    onChange={(e) => setWidthInput(e.target.value)}
-                    onBlur={() => setWidthInput(String(quote.clampedW))}
+                    onChange={(e) => {
+                      setClampNotice(null);
+                      setWidthInput(e.target.value);
+                    }}
+                    onBlur={handleClampBlur}
                   />
                 </div>
                 <div>
                   <label
                     htmlFor="custom-height-cm"
                     className="spec-mono"
-                    style={{ display: 'block', marginBottom: '4px', fontSize: '11px' }}
+                    style={{ display: 'block', marginBottom: '4px' }}
                   >
                     Alto (cm)
                   </label>
@@ -202,25 +227,35 @@ export const CustomFramingQuoter: React.FC<CustomFramingQuoterProps> = ({
                     inputMode="numeric"
                     className="input-architectural"
                     value={heightInput}
-                    onChange={(e) => setHeightInput(e.target.value)}
-                    onBlur={() => setHeightInput(String(quote.clampedH))}
+                    onChange={(e) => {
+                      setClampNotice(null);
+                      setHeightInput(e.target.value);
+                    }}
+                    onBlur={handleClampBlur}
                   />
                 </div>
               </div>
-              {outOfBounds && (
-                <span
+
+              {(liveOutOfBounds || clampNotice) && (
+                <div
+                  role="status"
+                  aria-live="polite"
                   className="spec-mono"
-                  style={{ color: 'var(--accent-oak)', fontSize: '11px' }}
+                  style={{
+                    color: 'var(--ink-primary)',
+                    backgroundColor: 'var(--bg-secondary)',
+                    border: '1px solid var(--border-control)',
+                    padding: '8px 12px',
+                  }}
                 >
-                  Calculando dentro del rango técnico de taller (20 a 160 cm):{' '}
-                  {quote.clampedW} × {quote.clampedH} cm. Para formatos mayores
-                  consultanos por WhatsApp.
-                </span>
+                  {clampNotice ??
+                    `Calculando dentro del rango técnico online (20 a 160 cm): ${quote.clampedW} × ${quote.clampedH} cm. Para formatos mayores consultanos por WhatsApp.`}
+                </div>
               )}
             </div>
 
             <div className="field-group">
-              <span className="field-label">02 · Tipo de obra</span>
+              <span className="field-label">Tipo de soporte</span>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
                 {CUSTOM_WORK_TYPES.map((item) => {
                   const isSelected = workType === item.id;
@@ -228,6 +263,7 @@ export const CustomFramingQuoter: React.FC<CustomFramingQuoterProps> = ({
                     <button
                       key={item.id}
                       type="button"
+                      aria-pressed={isSelected}
                       className={`option-tile ${isSelected ? 'is-selected' : ''}`}
                       onClick={() => setWorkType(item.id)}
                     >
@@ -240,7 +276,7 @@ export const CustomFramingQuoter: React.FC<CustomFramingQuoterProps> = ({
             </div>
 
             <div className="field-group">
-              <span className="field-label">03 · Madera maciza</span>
+              <span className="field-label">Madera maciza</span>
               <div className="option-grid-2">
                 {CUSTOM_WOODS.map((item) => {
                   const isSelected = wood === item.id;
@@ -248,6 +284,7 @@ export const CustomFramingQuoter: React.FC<CustomFramingQuoterProps> = ({
                     <button
                       key={item.id}
                       type="button"
+                      aria-pressed={isSelected}
                       className={`option-tile ${isSelected ? 'is-selected' : ''}`}
                       onClick={() => setWood(item.id)}
                     >
@@ -266,7 +303,7 @@ export const CustomFramingQuoter: React.FC<CustomFramingQuoterProps> = ({
             </div>
 
             <div className="field-group">
-              <span className="field-label">04 · Passepartout pH neutro</span>
+              <span className="field-label">Passepartout libre de ácido</span>
               <div className="option-grid-3">
                 {([0, 5, 8] as CustomMatCm[]).map((cm) => {
                   const disabled = workType === 'bastidor';
@@ -276,8 +313,8 @@ export const CustomFramingQuoter: React.FC<CustomFramingQuoterProps> = ({
                       key={cm}
                       type="button"
                       disabled={disabled}
+                      aria-pressed={isSelected}
                       className={`option-tile ${isSelected ? 'is-selected' : ''}`}
-                      style={{ opacity: disabled ? 0.45 : 1 }}
                       onClick={() => setMatCm(cm)}
                     >
                       <span className="option-tile-title">
@@ -295,15 +332,15 @@ export const CustomFramingQuoter: React.FC<CustomFramingQuoterProps> = ({
             </div>
 
             <div className="field-group">
-              <span className="field-label">05 · Vidrio</span>
+              <span className="field-label">Acristalado</span>
               <div className="option-grid-2">
                 <button
                   type="button"
                   disabled={!quote.needsGlass}
+                  aria-pressed={quote.needsGlass && glass === 'comun'}
                   className={`option-tile ${
                     quote.needsGlass && glass === 'comun' ? 'is-selected' : ''
                   }`}
-                  style={{ opacity: quote.needsGlass ? 1 : 0.45 }}
                   onClick={() => setGlass('comun')}
                 >
                   <span className="option-tile-title">Común (Float 2mm)</span>
@@ -314,10 +351,10 @@ export const CustomFramingQuoter: React.FC<CustomFramingQuoterProps> = ({
                 <button
                   type="button"
                   disabled={!quote.needsGlass}
+                  aria-pressed={quote.needsGlass && glass === 'museo'}
                   className={`option-tile ${
                     quote.needsGlass && glass === 'museo' ? 'is-selected' : ''
                   }`}
-                  style={{ opacity: quote.needsGlass ? 1 : 0.45 }}
                   onClick={() => setGlass('museo')}
                 >
                   <span className="option-tile-title">Antireflejo Museo</span>
@@ -329,14 +366,9 @@ export const CustomFramingQuoter: React.FC<CustomFramingQuoterProps> = ({
             </div>
           </div>
 
-          {/* Ficha técnica resultante */}
           <div className="quoter-summary-panel">
-            <span className="eyebrow-mono">FICHA TÉCNICA DE TALLER</span>
-            <h3 className="title-serif-md" style={{ marginTop: '6px' }}>
-              Despiece y medida exterior
-            </h3>
+            <h3 className="title-serif-md">Despiece y medida exterior</h3>
 
-            {/* Esquema técnico proporcional */}
             <div
               style={{
                 marginTop: '16px',
@@ -384,7 +416,7 @@ export const CustomFramingQuoter: React.FC<CustomFramingQuoterProps> = ({
                   {quote.clampedW}×{quote.clampedH} cm
                 </text>
               </svg>
-              <span className="spec-mono" style={{ fontSize: '11.5px', color: 'var(--ink-primary)' }}>
+              <span className="spec-mono" style={{ color: 'var(--ink-primary)' }}>
                 Medida exterior final: {quote.outerWidthCm} ×{' '}
                 {quote.outerHeightCm} cm
               </span>
@@ -426,14 +458,15 @@ export const CustomFramingQuoter: React.FC<CustomFramingQuoterProps> = ({
                 display: 'flex',
                 justifyContent: 'space-between',
                 alignItems: 'baseline',
+                gap: '12px',
                 marginBottom: '16px',
               }}
             >
               <div>
-                <span className="eyebrow-mono">ESTIMACIÓN DE TALLER</span>
-                <div className="spec-mono" style={{ fontSize: '11px' }}>
-                  {PRODUCTION_LEAD_TIME}
+                <div style={{ fontSize: '13px', fontWeight: 500 }}>
+                  Estimación de taller
                 </div>
+                <div className="spec-mono">{PRODUCTION_LEAD_TIME}</div>
               </div>
               <div
                 style={{
@@ -442,6 +475,7 @@ export const CustomFramingQuoter: React.FC<CustomFramingQuoterProps> = ({
                   fontWeight: 500,
                   whiteSpace: 'nowrap',
                   flexShrink: 0,
+                  fontVariantNumeric: 'tabular-nums',
                 }}
               >
                 {formatArs(quote.estimatedArs)}
@@ -467,6 +501,13 @@ export const CustomFramingQuoter: React.FC<CustomFramingQuoterProps> = ({
                     title: `Enmarcado a Medida ${quote.clampedW}×${quote.clampedH} cm`,
                     specSummary: `${selectedWork.label} · ${selectedWood.label} · ${matLabel} · ${glassLabel} (Ext. ${quote.outerWidthCm}×${quote.outerHeightCm} cm)`,
                     unitPriceArs: quote.estimatedArs,
+                    customPreview: {
+                      widthCm: quote.clampedW,
+                      heightCm: quote.clampedH,
+                      outerWidthCm: quote.outerWidthCm,
+                      outerHeightCm: quote.outerHeightCm,
+                      woodHex: selectedWood.swatchHex,
+                    },
                   })
                 }
               >

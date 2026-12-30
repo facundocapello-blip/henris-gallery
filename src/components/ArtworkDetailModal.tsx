@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Artwork,
   FRAME_OPTIONS,
@@ -26,7 +26,18 @@ export interface ConfiguredCartItem {
 
 interface ArtworkDetailModalProps {
   artwork: Artwork | null;
+  initialConfig?: {
+    sizeId?: string;
+    frameId?: FrameOptionId;
+    glassId?: GlassOptionId;
+  };
   onClose: () => void;
+  onConfigChange?: (
+    artworkId: string,
+    sizeId: string,
+    frameId: FrameOptionId,
+    glassId: GlassOptionId
+  ) => void;
   onAddToCart: (item: ConfiguredCartItem) => void;
   onLoadInWallTester: (
     artwork: Artwork,
@@ -37,9 +48,17 @@ interface ArtworkDetailModalProps {
 
 type ViewTab = 'ambiente' | 'detalle' | 'frontal';
 
+const VIEW_TABS: { id: ViewTab; label: string }[] = [
+  { id: 'ambiente', label: '01. En ambiente' },
+  { id: 'detalle', label: '02. Detalle de oficio' },
+  { id: 'frontal', label: '03. Frontal técnica' },
+];
+
 export const ArtworkDetailModal: React.FC<ArtworkDetailModalProps> = ({
   artwork,
+  initialConfig,
   onClose,
+  onConfigChange,
   onAddToCart,
   onLoadInWallTester,
 }) => {
@@ -49,35 +68,85 @@ export const ArtworkDetailModal: React.FC<ArtworkDetailModalProps> = ({
   const [glassId, setGlassId] = useState<GlassOptionId>('float');
   const [furnitureId, setFurnitureId] = useState<FurniturePresetId>('sofa');
 
-  useEffect(() => {
-    if (artwork) {
-      setActiveView('ambiente');
-      setSizeId(artwork.defaultSizeId);
-      setFrameId(artwork.defaultFrameId);
-      setGlassId(artwork.defaultGlassId);
-      setFurnitureId(
-        artwork.sizes.find((s) => s.id === artwork.defaultSizeId)?.panels &&
-          (artwork.sizes.find((s) => s.id === artwork.defaultSizeId)?.panels ?? 1) > 1
-          ? 'sofa'
-          : 'consola'
-      );
-    }
-  }, [artwork]);
+  const dialogRef = useRef<HTMLDialogElement | null>(null);
+  const proportionRef = useRef<HTMLDivElement | null>(null);
+  const tabRefs = useRef<Record<ViewTab, HTMLButtonElement | null>>({
+    ambiente: null,
+    detalle: null,
+    frontal: null,
+  });
 
   useEffect(() => {
     if (!artwork) return;
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        onClose();
-      }
-    };
+    setActiveView('ambiente');
+    const resolvedSizeId =
+      initialConfig?.sizeId &&
+      artwork.sizes.some((s) => s.id === initialConfig.sizeId)
+        ? initialConfig.sizeId
+        : artwork.defaultSizeId;
+    const resolvedFrameId =
+      initialConfig?.frameId &&
+      FRAME_OPTIONS.some((f) => f.id === initialConfig.frameId)
+        ? initialConfig.frameId
+        : artwork.defaultFrameId;
+    const resolvedGlassId =
+      initialConfig?.glassId &&
+      GLASS_OPTIONS.some((g) => g.id === initialConfig.glassId)
+        ? initialConfig.glassId
+        : artwork.defaultGlassId;
+
+    setSizeId(resolvedSizeId);
+    setFrameId(resolvedFrameId);
+    setGlassId(resolvedGlassId);
+
+    const defSize =
+      artwork.sizes.find((s) => s.id === resolvedSizeId) ?? artwork.sizes[0];
+    setFurnitureId(defSize.panels > 1 ? 'sofa' : 'consola');
+  }, [artwork, initialConfig]);
+
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!artwork || !dialog) return;
+
+    if (!dialog.open) {
+      dialog.showModal();
+    }
+    const closeBtn = dialog.querySelector<HTMLElement>('.modal-close-btn');
+    closeBtn?.focus();
     document.body.style.overflow = 'hidden';
-    window.addEventListener('keydown', handleKeyDown);
+
     return () => {
       document.body.style.overflow = '';
-      window.removeEventListener('keydown', handleKeyDown);
+      if (dialog.open) {
+        dialog.close();
+      }
     };
-  }, [artwork, onClose]);
+  }, [artwork]);
+
+  const handleDialogKeyDown = (e: React.KeyboardEvent<HTMLDialogElement>) => {
+    if (e.key !== 'Tab' || !dialogRef.current) return;
+    const focusables = Array.from(
+      dialogRef.current.querySelectorAll<HTMLElement>(
+        'button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), [tabindex="0"]'
+      )
+    );
+    if (focusables.length === 0) return;
+    const first = focusables[0];
+    const last = focusables[focusables.length - 1];
+    if (e.shiftKey && document.activeElement === first) {
+      e.preventDefault();
+      last.focus();
+    } else if (!e.shiftKey && document.activeElement === last) {
+      e.preventDefault();
+      first.focus();
+    }
+  };
+
+  useEffect(() => {
+    if (artwork && sizeId && onConfigChange) {
+      onConfigChange(artwork.id, sizeId, frameId, glassId);
+    }
+  }, [artwork, sizeId, frameId, glassId, onConfigChange]);
 
   if (!artwork) return null;
 
@@ -85,6 +154,9 @@ export const ArtworkDetailModal: React.FC<ArtworkDetailModalProps> = ({
     artwork.sizes.find((s) => s.id === sizeId) ?? artwork.sizes[0];
   const selectedFrame =
     FRAME_OPTIONS.find((f) => f.id === frameId) ?? FRAME_OPTIONS[0];
+  const defaultFrame =
+    FRAME_OPTIONS.find((f) => f.id === artwork.defaultFrameId) ??
+    FRAME_OPTIONS[0];
   const selectedGlass =
     GLASS_OPTIONS.find((g) => g.id === glassId) ?? GLASS_OPTIONS[0];
   const selectedFurniture =
@@ -92,6 +164,13 @@ export const ArtworkDetailModal: React.FC<ArtworkDetailModalProps> = ({
 
   const livePrice = calculateArtworkPrice(selectedSize, frameId, glassId);
   const footprint = calculateWallFootprint(selectedSize);
+
+  const formatDelta = (candidatePrice: number): string => {
+    const diff = candidatePrice - livePrice;
+    if (diff === 0) return 'Actual';
+    const sign = diff > 0 ? '+' : '−';
+    return `${sign}${formatArs(Math.abs(diff))}`;
+  };
 
   const coveragePct = Math.round(
     (footprint.totalSpanWidthCm / selectedFurniture.widthCm) * 100
@@ -120,16 +199,16 @@ export const ArtworkDetailModal: React.FC<ArtworkDetailModalProps> = ({
   const detailImageSrc =
     frameId === 'negro'
       ? artwork.images.detalleNegro
-      : artwork.images.detalleMadera;
+      : frameId === 'petiribi'
+      ? artwork.images.detallePetiribi
+      : artwork.images.detalleRoble;
 
-  // Escala para la vista 03. Frontal técnica (cabe cómoda tanto 50x70 como tríptico 180cm)
   const maxDimCm = Math.max(
     footprint.totalSpanWidthCm,
     footprint.unitExtHeightCm * 1.25
   );
-  const technicalPxPerCm = Math.min(3.1, Math.max(1.45, 290 / maxDimCm));
+  const technicalPxPerCm = Math.min(3.0, Math.max(1.4, 280 / maxDimCm));
 
-  // Coordenadas matemáticas en cm para el Selector Visual de Proporción (pared de 290 cm × 276 cm, altura real de techo 2,75 m)
   const wallWidthCm = 290;
   const wallHeightCm = 276;
   const centerX = wallWidthCm / 2;
@@ -139,7 +218,6 @@ export const ArtworkDetailModal: React.FC<ArtworkDetailModalProps> = ({
   const furnX = centerX - furnW / 2;
   const furnTopY = floorY - furnH;
 
-  // Altura de colgado real: 20 cm libres sobre respaldo del mueble
   const clearanceCm = 20;
   const artBottomY = furnTopY - clearanceCm;
   const artH = footprint.unitExtHeightCm;
@@ -154,23 +232,51 @@ export const ArtworkDetailModal: React.FC<ArtworkDetailModalProps> = ({
       ? '#A68967'
       : '#161614';
 
+  const handleTabKeyDown = (
+    e: React.KeyboardEvent<HTMLButtonElement>,
+    idx: number
+  ) => {
+    if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+    e.preventDefault();
+    const nextIdx =
+      e.key === 'ArrowRight'
+        ? (idx + 1) % VIEW_TABS.length
+        : (idx - 1 + VIEW_TABS.length) % VIEW_TABS.length;
+    const nextTab = VIEW_TABS[nextIdx];
+    setActiveView(nextTab.id);
+    tabRefs.current[nextTab.id]?.focus();
+  };
+
   return (
-    <div
-      className="modal-backdrop"
-      role="dialog"
-      aria-modal="true"
+    <dialog
+      ref={dialogRef}
+      className="native-dialog artwork-dialog"
       aria-labelledby="modal-artwork-title"
+      onKeyDown={handleDialogKeyDown}
+      onCancel={(e) => {
+        e.preventDefault();
+        onClose();
+      }}
       onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
+        if (e.target === dialogRef.current) {
+          onClose();
+        }
       }}
     >
       <div className="artwork-modal">
         <div className="modal-topbar">
-          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-            <span className="eyebrow-mono">{artwork.code}</span>
-            <span className="spec-mono" style={{ fontSize: '11px' }}>
-              {artwork.paperSpec}
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '12px',
+              flexWrap: 'wrap',
+            }}
+          >
+            <span className="eyebrow-mono" style={{ color: 'var(--ink-primary)' }}>
+              {artwork.code}
             </span>
+            <span className="spec-mono">{artwork.paperSpec}</span>
           </div>
           <button
             type="button"
@@ -182,54 +288,67 @@ export const ArtworkDetailModal: React.FC<ArtworkDetailModalProps> = ({
         </div>
 
         <div className="modal-body-grid">
-          {/* Columna izquierda: Trío obligatorio de vistas + Selector Visual de Proporción */}
           <div className="modal-gallery-col">
             <div
               className="view-selector-tabs"
               role="tablist"
               aria-label="Vistas de la obra"
             >
-              <button
-                type="button"
-                role="tab"
-                aria-selected={activeView === 'ambiente'}
-                className={`view-tab-btn ${
-                  activeView === 'ambiente' ? 'is-active' : ''
-                }`}
-                onClick={() => setActiveView('ambiente')}
-              >
-                01. En ambiente
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={activeView === 'detalle'}
-                className={`view-tab-btn ${
-                  activeView === 'detalle' ? 'is-active' : ''
-                }`}
-                onClick={() => setActiveView('detalle')}
-              >
-                02. Detalle de oficio
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={activeView === 'frontal'}
-                className={`view-tab-btn ${
-                  activeView === 'frontal' ? 'is-active' : ''
-                }`}
-                onClick={() => setActiveView('frontal')}
-              >
-                03. Frontal técnica
-              </button>
+              {VIEW_TABS.map((tab, idx) => {
+                const isActive = activeView === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    ref={(el) => {
+                      tabRefs.current[tab.id] = el;
+                    }}
+                    id={`artwork-tab-${tab.id}`}
+                    type="button"
+                    role="tab"
+                    tabIndex={isActive ? 0 : -1}
+                    aria-selected={isActive}
+                    aria-controls={`artwork-panel-${tab.id}`}
+                    className={`view-tab-btn ${isActive ? 'is-active' : ''}`}
+                    onClick={() => setActiveView(tab.id)}
+                    onKeyDown={(e) => handleTabKeyDown(e, idx)}
+                  >
+                    {tab.label}
+                  </button>
+                );
+              })}
             </div>
 
-            <div className="modal-viewport">
+            <div
+              id={`artwork-panel-${activeView}`}
+              role="tabpanel"
+              aria-labelledby={`artwork-tab-${activeView}`}
+              className="modal-viewport"
+            >
               {activeView === 'ambiente' && (
-                <img
-                  src={artwork.images.ambiente}
-                  alt={`${artwork.title} en ambiente real con luz natural`}
-                />
+                <>
+                  <img
+                    src={artwork.images.ambiente}
+                    alt={`${artwork.title} en ambiente real con luz natural`}
+                  />
+                  {frameId !== artwork.defaultFrameId && (
+                    <div
+                      style={{
+                        position: 'absolute',
+                        left: '12px',
+                        bottom: '12px',
+                        right: '12px',
+                        backgroundColor: 'var(--bg-primary)',
+                        border: '1px solid var(--border-hairline)',
+                        padding: '8px 12px',
+                        fontFamily: 'var(--font-mono)',
+                        fontSize: '12px',
+                      }}
+                    >
+                      Escena fotografiada en {defaultFrame.shortLabel} · Marco
+                      seleccionado: {selectedFrame.shortLabel} (ver vistas 02 y 03)
+                    </div>
+                  )}
+                </>
               )}
 
               {activeView === 'detalle' && (
@@ -248,11 +367,11 @@ export const ArtworkDetailModal: React.FC<ArtworkDetailModalProps> = ({
                       border: '1px solid var(--border-hairline)',
                       padding: '8px 12px',
                       fontFamily: 'var(--font-mono)',
-                      fontSize: '11px',
+                      fontSize: '12px',
                     }}
                   >
-                    ENCASTRE A 45° · {selectedFrame.label.toUpperCase()} · BISEL
-                    ALGODÓN pH NEUTRO
+                    Encastre a 45° · {selectedFrame.label} · Bisel algodón pH
+                    neutro
                   </div>
                 </>
               )}
@@ -262,7 +381,7 @@ export const ArtworkDetailModal: React.FC<ArtworkDetailModalProps> = ({
                   style={{
                     width: '100%',
                     height: '100%',
-                    padding: '24px 16px',
+                    padding: '20px 16px',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
@@ -280,37 +399,60 @@ export const ArtworkDetailModal: React.FC<ArtworkDetailModalProps> = ({
               )}
             </div>
 
-            {/* 3. Selector Visual de Proporción (Escala matemática real 1:1 en cm) */}
-            <div className="proportion-box">
+            <button
+              type="button"
+              className="btn-ghost"
+              style={{ width: '100%' }}
+              onClick={() => {
+                const reduce = window.matchMedia(
+                  '(prefers-reduced-motion: reduce)'
+                ).matches;
+                proportionRef.current?.scrollIntoView({
+                  behavior: reduce ? 'auto' : 'smooth',
+                  block: 'nearest',
+                });
+              }}
+            >
+              Escala sobre {selectedFurniture.label}: cubre {coveragePct}% ↓
+            </button>
+
+            <div ref={proportionRef} className="proportion-box">
               <div
                 style={{
                   display: 'flex',
                   justifyContent: 'space-between',
                   alignItems: 'baseline',
                   gap: '8px',
+                  flexWrap: 'wrap',
                 }}
               >
-                <span className="eyebrow-mono" style={{ color: 'var(--ink-primary)' }}>
-                  SELECTOR VISUAL DE PROPORCIÓN (ESCALA MATEMÁTICA)
+                <span style={{ fontSize: '13px', fontWeight: 500 }}>
+                  Selector visual de proporción (escala matemática)
                 </span>
-                <span className="spec-mono" style={{ fontSize: '11px' }}>
+                <span className="spec-mono">
                   {footprint.totalSpanWidthCm} × {footprint.unitExtHeightCm} cm
                 </span>
               </div>
 
-              <div className="furniture-tabs" role="group" aria-label="Mueble de referencia">
-                {FURNITURE_PRESETS.map((preset) => (
-                  <button
-                    key={preset.id}
-                    type="button"
-                    className={`furniture-tab ${
-                      furnitureId === preset.id ? 'is-active' : ''
-                    }`}
-                    onClick={() => setFurnitureId(preset.id)}
-                  >
-                    {preset.label}
-                  </button>
-                ))}
+              <div
+                className="furniture-tabs"
+                role="group"
+                aria-label="Mueble de referencia"
+              >
+                {FURNITURE_PRESETS.map((preset) => {
+                  const isActive = furnitureId === preset.id;
+                  return (
+                    <button
+                      key={preset.id}
+                      type="button"
+                      aria-pressed={isActive}
+                      className={`furniture-tab ${isActive ? 'is-active' : ''}`}
+                      onClick={() => setFurnitureId(preset.id)}
+                    >
+                      {preset.label}
+                    </button>
+                  );
+                })}
               </div>
 
               <div
@@ -326,7 +468,6 @@ export const ArtworkDetailModal: React.FC<ArtworkDetailModalProps> = ({
                   role="img"
                   aria-label={`Diagrama a escala: obra de ${footprint.totalSpanWidthCm} cm sobre ${selectedFurniture.label}`}
                 >
-                  {/* Línea de piso arquitectónica */}
                   <line
                     x1="12"
                     y1={floorY}
@@ -336,7 +477,6 @@ export const ArtworkDetailModal: React.FC<ArtworkDetailModalProps> = ({
                     strokeWidth="1"
                   />
 
-                  {/* Cota superior de ancho total de la obra */}
                   <line
                     x1={artStartX}
                     y1={Math.max(8, artTopY - 8)}
@@ -365,14 +505,13 @@ export const ArtworkDetailModal: React.FC<ArtworkDetailModalProps> = ({
                     x={centerX}
                     y={Math.max(6, artTopY - 11)}
                     textAnchor="middle"
-                    fontSize="7.5"
+                    fontSize="8"
                     fontFamily="IBM Plex Mono, monospace"
                     fill="#161614"
                   >
                     {footprint.totalSpanWidthCm} cm
                   </text>
 
-                  {/* Render matemático de los paneles del cuadro */}
                   {Array.from({ length: selectedSize.panels }, (_, idx) => {
                     const panelX =
                       artStartX +
@@ -408,24 +547,20 @@ export const ArtworkDetailModal: React.FC<ArtworkDetailModalProps> = ({
                     );
                   })}
 
-                  {/* Dibujo arquitectónico en elevación del mueble seleccionado */}
                   {furnitureId === 'sofa' && (
                     <g stroke="#5A5750" strokeWidth="1" fill="#ECE8E1">
-                      {/* Base y brazos sillón 220 cm */}
                       <rect
                         x={furnX}
                         y={furnTopY + 14}
                         width={furnW}
                         height={furnH - 14}
                       />
-                      {/* Respaldo */}
                       <rect
                         x={furnX + 12}
                         y={furnTopY}
                         width={furnW - 24}
                         height={34}
                       />
-                      {/* Apoyabrazos */}
                       <rect
                         x={furnX}
                         y={furnTopY + 14}
@@ -438,7 +573,6 @@ export const ArtworkDetailModal: React.FC<ArtworkDetailModalProps> = ({
                         width={14}
                         height={furnH - 18}
                       />
-                      {/* División 3 almohadones */}
                       <line
                         x1={furnX + 14 + (furnW - 28) / 3}
                         y1={furnTopY}
@@ -462,14 +596,12 @@ export const ArtworkDetailModal: React.FC<ArtworkDetailModalProps> = ({
 
                   {furnitureId === 'queen' && (
                     <g stroke="#5A5750" strokeWidth="1" fill="#ECE8E1">
-                      {/* Respaldo cama Queen 160 cm */}
                       <rect
                         x={furnX}
                         y={furnTopY}
                         width={furnW}
                         height={furnH - 6}
                       />
-                      {/* Almohadas */}
                       <rect
                         x={furnX + 14}
                         y={furnTopY + 26}
@@ -484,7 +616,6 @@ export const ArtworkDetailModal: React.FC<ArtworkDetailModalProps> = ({
                         height={18}
                         fill="#F6F4F0"
                       />
-                      {/* Colchón y base */}
                       <rect
                         x={furnX}
                         y={furnTopY + 42}
@@ -496,14 +627,12 @@ export const ArtworkDetailModal: React.FC<ArtworkDetailModalProps> = ({
 
                   {furnitureId === 'consola' && (
                     <g stroke="#5A5750" strokeWidth="1" fill="#ECE8E1">
-                      {/* Tapa consola 140 cm */}
                       <rect
                         x={furnX}
                         y={furnTopY}
                         width={furnW}
                         height={8}
                       />
-                      {/* Patas esbeltas */}
                       <rect
                         x={furnX + 6}
                         y={furnTopY + 8}
@@ -516,7 +645,6 @@ export const ArtworkDetailModal: React.FC<ArtworkDetailModalProps> = ({
                         width={6}
                         height={furnH - 8}
                       />
-                      {/* Vasija cerámica minimalista de escala */}
                       <rect
                         x={furnX + 22}
                         y={furnTopY - 18}
@@ -527,7 +655,6 @@ export const ArtworkDetailModal: React.FC<ArtworkDetailModalProps> = ({
                     </g>
                   )}
 
-                  {/* Cota inferior del mueble */}
                   <line
                     x1={furnX}
                     y1={floorY + 9}
@@ -540,7 +667,7 @@ export const ArtworkDetailModal: React.FC<ArtworkDetailModalProps> = ({
                     x={centerX}
                     y={floorY + 19}
                     textAnchor="middle"
-                    fontSize="7.5"
+                    fontSize="8"
                     fontFamily="IBM Plex Mono, monospace"
                     fill="#5A5750"
                   >
@@ -554,8 +681,6 @@ export const ArtworkDetailModal: React.FC<ArtworkDetailModalProps> = ({
                 style={{
                   margin: 0,
                   color: 'var(--ink-primary)',
-                  fontSize: '11.5px',
-                  lineHeight: 1.45,
                 }}
               >
                 {proportionDiagnosis}
@@ -563,154 +688,117 @@ export const ArtworkDetailModal: React.FC<ArtworkDetailModalProps> = ({
             </div>
           </div>
 
-          {/* Columna derecha: Configurador en tiempo real + Doble CTA */}
           <div className="modal-config-col">
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-              <span className="eyebrow-mono">{artwork.seriesNote}</span>
-              <h2 id="modal-artwork-title" className="title-serif-lg">
-                {artwork.title}
-              </h2>
-              <p className="body-copy">{artwork.curatorialDescription}</p>
-            </div>
-
-            <div
-              style={{
-                borderTop: '1px solid var(--border-hairline)',
-                borderBottom: '1px solid var(--border-hairline)',
-                padding: '16px 0',
-                display: 'flex',
-                alignItems: 'baseline',
-                justifyContent: 'space-between',
-                gap: '16px',
-              }}
-            >
-              <div>
-                <div
-                  style={{
-                    fontFamily: 'var(--font-mono)',
-                    fontSize: '24px',
-                    fontWeight: 500,
-                    color: 'var(--ink-primary)',
-                  }}
-                >
-                  {formatArs(livePrice)}
-                </div>
-                <div className="spec-mono" style={{ fontSize: '11.5px' }}>
-                  Plazo de producción: {PRODUCTION_LEAD_TIME}
-                </div>
-              </div>
-              <div className="spec-mono" style={{ textAlign: 'right', fontSize: '11px' }}>
-                3 cuotas sin interés
-                <br />
-                10% transferencia directa
-              </div>
-            </div>
-
-            {/* Selector 1: Medidas */}
-            <div className="field-group" style={{ marginBottom: 0 }}>
-              <span className="field-label">01 · Medida de edición</span>
-              <div className="option-grid-2">
-                {artwork.sizes.map((size) => {
-                  const isSelected = size.id === selectedSize.id;
-                  const fp = calculateWallFootprint(size);
-                  return (
-                    <button
-                      key={size.id}
-                      type="button"
-                      className={`option-tile ${isSelected ? 'is-selected' : ''}`}
-                      onClick={() => setSizeId(size.id)}
-                    >
-                      <span className="option-tile-title">{size.label}</span>
-                      <span className="option-tile-sub">
-                        Exterior total: {fp.totalSpanWidthCm} × {fp.unitExtHeightCm} cm
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* Selector 2: Marco de madera maciza */}
-            <div className="field-group" style={{ marginBottom: 0 }}>
-              <span className="field-label">02 · Marco de taller</span>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                {FRAME_OPTIONS.map((frame) => {
-                  const isSelected = frame.id === frameId;
-                  return (
-                    <button
-                      key={frame.id}
-                      type="button"
-                      className={`option-tile ${isSelected ? 'is-selected' : ''}`}
-                      onClick={() => setFrameId(frame.id)}
-                    >
-                      <span className="option-tile-title swatch-inline">
-                        <span
-                          className="wood-dot"
-                          style={{ backgroundColor: frame.swatchHex }}
-                        />
-                        {frame.label}
-                      </span>
-                      <span className="option-tile-sub">{frame.profileSpec}</span>
-                    </button>
-                  );
-                })}
+                <span className="spec-mono">{artwork.seriesNote}</span>
+                <h2 id="modal-artwork-title" className="title-serif-lg">
+                  {artwork.title}
+                </h2>
+                <p className="body-copy">{artwork.curatorialDescription}</p>
               </div>
-            </div>
 
-            {/* Selector 3: Vidrio */}
-            <div className="field-group" style={{ marginBottom: 0 }}>
-              <span className="field-label">03 · Acristalado</span>
-              <div className="option-grid-2">
-                {GLASS_OPTIONS.map((glass) => {
-                  const isSelected = glass.id === glassId;
-                  return (
-                    <button
-                      key={glass.id}
-                      type="button"
-                      className={`option-tile ${isSelected ? 'is-selected' : ''}`}
-                      onClick={() => setGlassId(glass.id)}
-                    >
-                      <span className="option-tile-title">{glass.label}</span>
-                      <span className="option-tile-sub">{glass.spec}</span>
-                    </button>
-                  );
-                })}
+              <div className="field-group" style={{ marginBottom: 0 }}>
+                <span className="field-label">Medida de edición</span>
+                <div className="option-grid-2">
+                  {artwork.sizes.map((size) => {
+                    const isSelected = size.id === selectedSize.id;
+                    const fp = calculateWallFootprint(size);
+                    const candidatePrice = calculateArtworkPrice(
+                      size,
+                      frameId,
+                      glassId
+                    );
+                    return (
+                      <button
+                        key={size.id}
+                        type="button"
+                        aria-pressed={isSelected}
+                        className={`option-tile ${isSelected ? 'is-selected' : ''}`}
+                        onClick={() => setSizeId(size.id)}
+                      >
+                        <span className="option-tile-head">
+                          <span className="option-tile-title">{size.label}</span>
+                          <span className="option-tile-delta">
+                            {formatDelta(candidatePrice)}
+                          </span>
+                        </span>
+                        <span className="option-tile-sub">
+                          Ext. {fp.totalSpanWidthCm} × {fp.unitExtHeightCm} cm
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
-            </div>
 
-            {/* Doble CTA obligatorio + atajo al probador en cliente */}
-            <div
-              style={{
-                display: 'flex',
-                flexDirection: 'column',
-                gap: '12px',
-                paddingTop: '8px',
-              }}
-            >
-              <button
-                type="button"
-                className="btn-primary"
-                onClick={() =>
-                  onAddToCart({
-                    artwork,
-                    size: selectedSize,
-                    frameId,
-                    glassId,
-                    unitPriceArs: livePrice,
-                  })
-                }
-              >
-                Agregar al carrito — {formatArs(livePrice)}
-              </button>
+              <div className="field-group" style={{ marginBottom: 0 }}>
+                <span className="field-label">Marco de taller</span>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                  {FRAME_OPTIONS.map((frame) => {
+                    const isSelected = frame.id === frameId;
+                    const candidatePrice = calculateArtworkPrice(
+                      selectedSize,
+                      frame.id,
+                      glassId
+                    );
+                    return (
+                      <button
+                        key={frame.id}
+                        type="button"
+                        aria-pressed={isSelected}
+                        className={`option-tile ${isSelected ? 'is-selected' : ''}`}
+                        onClick={() => setFrameId(frame.id)}
+                      >
+                        <span className="option-tile-head">
+                          <span className="option-tile-title swatch-inline">
+                            <span
+                              className="wood-dot"
+                              style={{ backgroundColor: frame.swatchHex }}
+                            />
+                            {frame.label}
+                          </span>
+                          <span className="option-tile-delta">
+                            {formatDelta(candidatePrice)}
+                          </span>
+                        </span>
+                        <span className="option-tile-sub">{frame.profileSpec}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
 
-              <a
-                href={buildWhatsAppUrl(whatsAppWallMessage)}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="btn-secondary"
-              >
-                Probalo en tu pared (WhatsApp)
-              </a>
+              <div className="field-group" style={{ marginBottom: 0 }}>
+                <span className="field-label">Acristalado</span>
+                <div className="option-grid-2">
+                  {GLASS_OPTIONS.map((glass) => {
+                    const isSelected = glass.id === glassId;
+                    const candidatePrice = calculateArtworkPrice(
+                      selectedSize,
+                      frameId,
+                      glass.id
+                    );
+                    return (
+                      <button
+                        key={glass.id}
+                        type="button"
+                        aria-pressed={isSelected}
+                        className={`option-tile ${isSelected ? 'is-selected' : ''}`}
+                        onClick={() => setGlassId(glass.id)}
+                      >
+                        <span className="option-tile-head">
+                          <span className="option-tile-title">{glass.label}</span>
+                          <span className="option-tile-delta">
+                            {formatDelta(candidatePrice)}
+                          </span>
+                        </span>
+                        <span className="option-tile-sub">{glass.spec}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
 
               <button
                 type="button"
@@ -719,12 +807,70 @@ export const ArtworkDetailModal: React.FC<ArtworkDetailModalProps> = ({
                   onLoadInWallTester(artwork, selectedSize.id, frameId)
                 }
               >
-                Subir foto de mi pared ahora (Probador interactivo)
+                Subir foto de mi pared en el probador interactivo
               </button>
+            </div>
+
+            <div className="modal-sticky-cta">
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'baseline',
+                  justifyContent: 'space-between',
+                  gap: '12px',
+                  flexWrap: 'wrap',
+                }}
+              >
+                <div>
+                  <div
+                    style={{
+                      fontFamily: 'var(--font-mono)',
+                      fontSize: '22px',
+                      fontWeight: 500,
+                      color: 'var(--ink-primary)',
+                      whiteSpace: 'nowrap',
+                      fontVariantNumeric: 'tabular-nums',
+                    }}
+                  >
+                    {formatArs(livePrice)}
+                  </div>
+                  <div className="spec-mono">{PRODUCTION_LEAD_TIME}</div>
+                </div>
+                <div className="spec-mono" style={{ textAlign: 'right' }}>
+                  3 cuotas sin interés · −10% transferencia
+                </div>
+              </div>
+
+              <div className="option-grid-2">
+                <button
+                  type="button"
+                  className="btn-primary"
+                  onClick={() =>
+                    onAddToCart({
+                      artwork,
+                      size: selectedSize,
+                      frameId,
+                      glassId,
+                      unitPriceArs: livePrice,
+                    })
+                  }
+                >
+                  Agregar al carrito
+                </button>
+
+                <a
+                  href={buildWhatsAppUrl(whatsAppWallMessage)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="btn-secondary"
+                >
+                  Probalo en tu pared (WhatsApp)
+                </a>
+              </div>
             </div>
           </div>
         </div>
       </div>
-    </div>
+    </dialog>
   );
 };

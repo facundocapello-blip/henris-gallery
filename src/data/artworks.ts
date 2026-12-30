@@ -43,7 +43,8 @@ export interface Artwork {
   defaultGlassId: GlassOptionId;
   images: {
     ambiente: string;
-    detalleMadera: string;
+    detallePetiribi: string;
+    detalleRoble: string;
     detalleNegro: string;
     /** Placas ortográficas de la fotografía para vista frontal técnica y probador de pared */
     plates: string[];
@@ -168,7 +169,8 @@ export const ARTWORKS: Artwork[] = [
     defaultGlassId: 'museo',
     images: {
       ambiente: './images/costa-01-02-ambiente.jpg',
-      detalleMadera: './images/detalle-esquina-roble.jpg',
+      detallePetiribi: './images/detalle-esquina-petiribi.jpg',
+      detalleRoble: './images/detalle-esquina-roble.jpg',
       detalleNegro: './images/detalle-esquina-negro-mate.jpg',
       plates: ['./images/plate-costa-01.jpg', './images/plate-costa-02.jpg'],
     },
@@ -232,7 +234,8 @@ export const ARTWORKS: Artwork[] = [
     defaultGlassId: 'float',
     images: {
       ambiente: './images/brutalismo-04-ambiente.jpg',
-      detalleMadera: './images/detalle-esquina-roble.jpg',
+      detallePetiribi: './images/detalle-esquina-petiribi.jpg',
+      detalleRoble: './images/detalle-esquina-roble.jpg',
       detalleNegro: './images/detalle-esquina-negro-mate.jpg',
       plates: ['./images/plate-brutalismo-04.jpg'],
     },
@@ -296,7 +299,8 @@ export const ARTWORKS: Artwork[] = [
     defaultGlassId: 'float',
     images: {
       ambiente: './images/espiral-02-ambiente.jpg',
-      detalleMadera: './images/detalle-esquina-roble.jpg',
+      detallePetiribi: './images/detalle-esquina-petiribi.jpg',
+      detalleRoble: './images/detalle-esquina-roble.jpg',
       detalleNegro: './images/detalle-esquina-negro-mate.jpg',
       plates: ['./images/plate-espiral-02.jpg'],
     },
@@ -360,7 +364,8 @@ export const ARTWORKS: Artwork[] = [
     defaultGlassId: 'museo',
     images: {
       ambiente: './images/niebla-austral-01-ambiente.jpg',
-      detalleMadera: './images/detalle-esquina-roble.jpg',
+      detallePetiribi: './images/detalle-esquina-petiribi.jpg',
+      detalleRoble: './images/detalle-esquina-roble.jpg',
       detalleNegro: './images/detalle-esquina-negro-mate.jpg',
       plates: ['./images/plate-niebla-01.jpg'],
     },
@@ -424,7 +429,8 @@ export const ARTWORKS: Artwork[] = [
     defaultGlassId: 'float',
     images: {
       ambiente: './images/hormigon-01-03-ambiente.jpg',
-      detalleMadera: './images/detalle-esquina-roble.jpg',
+      detallePetiribi: './images/detalle-esquina-petiribi.jpg',
+      detalleRoble: './images/detalle-esquina-roble.jpg',
       detalleNegro: './images/detalle-esquina-negro-mate.jpg',
       plates: [
         './images/plate-hormigon-01.jpg',
@@ -482,7 +488,8 @@ export const ARTWORKS: Artwork[] = [
     defaultGlassId: 'museo',
     images: {
       ambiente: './images/estudio-materia-01-ambiente.jpg',
-      detalleMadera: './images/detalle-esquina-roble.jpg',
+      detallePetiribi: './images/detalle-esquina-petiribi.jpg',
+      detalleRoble: './images/detalle-esquina-roble.jpg',
       detalleNegro: './images/detalle-esquina-negro-mate.jpg',
       plates: ['./images/plate-materia-01.jpg'],
     },
