@@ -7,7 +7,7 @@
 - Commit base: `7dda933`
 - Estable / rollback: tag `estable-20261229` (`f67428e`) en GitHub
 - Publicado: vistas locales, HTML en http://127.0.0.1:4174/ y React en http://127.0.0.1:4173/ con npm run preview. Sin deploy de dominio.
-- En curso: nada
+- En curso: Codex · main · verificar maqueta Exposición junto a V2.
 - Sin commitear: nada
 - Hecho: se preservaron los 15 archivos de Antigravity en 300c766. ac01cb1 conserva el vidrio al pasar por pared, calibra al redimensionar, separa medidas especiales y corrige cierre móvil, catálogo y filtro B&N.
 - Pruebas: npm run typecheck y npm run build OK. Playwright Chromium y dom-probe a 320/375/640/768/1280/1920 px en claro y oscuro, sin errores de consola ni desborde. Diálogos, historial, persistencia, flechas y foto OK. Costa Float $430.000 hasta el carrito. 199×70 cm se conserva sin compra automática.
@@ -19,4 +19,5 @@
 - Facundo eligió la versión 2 (HTML) por la facilidad de compra. Pendiente elegir tipografía.
 - Comparación local autónoma: Tipografias-Henris.html (333056a y 7dda933) con V2 de f7eacf9 intacta. A Bricolage Grotesque, B Fraunces italic y C Big Shoulders (Fontsource Variable 6.0.2, WOFF2 y licencias SIL OFL incluidas). Recomiendo A por la marca en minúsculas y la lectura de precio, sin aprobación todavía. Vista juntas y ampliación con cambio de familia en vivo. En esta prueba el carrito es temporal y los enlaces externos están deshabilitados. Sin push ni publicación.
 - Comprobado con Playwright en Chromium y WebKit desde archivo local: tres portadas y fichas a 320, 360, 390, 1280 y 1440 px sin desborde horizontal. Serie Costa 01–02 (Díptico) en un renglón y $485.000 ARS del HTML. Agregar y quitar en carrito a 390 y 1440 px. Sin celular físico. React y HTML original sin cambios.
-- Próxima tarea: esperar elección de Facundo entre A, B y C. Antes de publicar validar tarifas, fotos, contacto, promesa de dos montajes en el día y variante elegida.
+- Facundo descartó A, B y C por genéricas. Autorizó una maqueta con nueva composición junto a V2.
+- Próxima tarea: esperar opinión sobre Exposición. Antes de publicar validar tarifas, fotos, contacto, promesa de dos montajes en el día y variante elegida.
