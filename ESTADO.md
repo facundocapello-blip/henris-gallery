@@ -4,9 +4,9 @@
 - Fecha: 2026-12-30 · Herramienta: Antigravity (Gemini 4 Neon High)
 - Carpeta oficial: `C:\Users\fcapello\work\proyectos\Henris`
 - Repositorio GitHub: https://github.com/facundocapello-blip/henris-gallery · Rama de trabajo: `main`
-- Commit base: `5f99404`
+- Commit base: `7e4b22e` (código/assets en `5f99404`, workflow Pages en `7e4b22e`, pusheado a `origin/main`)
 - Estable / rollback: tag `estable-20261229` (`f67428e`) en GitHub · respaldo portátil local `Henris-Gallery.html` (V2, `f7eacf9`) intacto
-- Publicado: preview local activo en `http://127.0.0.1:4173/` (`dist/` listo para Cloudflare Pages / Vercel / GitHub Pages). Sin push ni deploy de dominio todavía (GitHub sigue en `4dd16c2`).
+- Publicado: https://facundocapello-blip.github.io/henris-gallery/ (GitHub Pages desde rama `gh-pages` + preview local `http://127.0.0.1:4173/`). Sin deploy de dominio propio (`henrisgallery.com`) todavía.
 - En curso: nada
 - Sin commitear: nada
 - Decisiones de Facundo vigentes:
