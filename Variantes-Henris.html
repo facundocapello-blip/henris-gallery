@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Henris: tres opciones de diseño</title>
+<style>
+@font-face{font-family:Archivo;src:url('public/fonts/archivo.woff2') format('woff2');font-weight:100 900;font-stretch:62% 125%;font-display:swap}
+*{box-sizing:border-box}
+body{--c:#111;--c-txt:#fff;--ac:#ffc93c;--ac-txt:#111;--suave:#f2f2f0;--tinta:#111;--gris:#565656;--linea:#dcdcd8;--r:6px;--rb:6px;
+ margin:0;font:450 17px/1.45 Archivo,system-ui,sans-serif;color:var(--tinta);background:#fff;-webkit-font-smoothing:antialiased}
+body.b{--c:#1c3fe0;--ac:#cfe0ff;--ac-txt:#0c1c66;--suave:#eaf1ff;--tinta:#0b1440;--gris:#4a5378;--linea:#d3ddf6;--r:18px;--rb:12px}
+body.c{--c:#d92b1a;--ac:#ffd3d0;--ac-txt:#5a0d05;--suave:#fff0ee;--tinta:#1d0f0d;--gris:#695250;--linea:#efd9d6;--r:26px;--rb:999px}
+h1,h2,h3,p{margin:0}h1,h2{font-stretch:112%;font-weight:780;letter-spacing:-.025em;line-height:1.02;text-wrap:balance}
+h2{font-size:clamp(28px,3vw,44px)}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer}
+img{display:block;max-width:100%}
+:focus-visible{outline:3px solid var(--c);outline-offset:3px}
+.barra{position:sticky;top:0;z-index:30;background:#fff;border-bottom:1px solid #ccc;display:flex;gap:10px 26px;align-items:center;justify-content:space-between;padding:12px clamp(14px,3vw,40px);color:#111}
+.grupo{display:flex;gap:6px}
+.barra button{min-height:46px;padding:0 18px;border-radius:10px;font-weight:650;background:#efefed;display:flex;align-items:center;gap:10px;white-space:nowrap}
+.barra button[aria-pressed=true]{background:#111;color:#fff}
+.barra i{display:flex}.barra i span{width:15px;height:15px;border-radius:50%;margin-left:-4px;border:1.5px solid #fff}
+[hidden]{display:none!important}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:50px;padding:0 24px;border-radius:var(--rb);background:var(--c);color:var(--c-txt);font-weight:680}
+.crop{position:relative;overflow:hidden;display:block}.crop img{position:absolute;max-width:none}
+.marco{border:solid #1b1a18;border-width:clamp(5px,.6vw,9px);background:#fff;padding:clamp(6px,.9vw,14px);box-shadow:10px 12px 20px rgba(40,25,10,.34)}
+
+/* ---------- INSTAGRAM ---------- */
+.ig{display:grid;grid-template-columns:minmax(330px,430px) minmax(0,1fr);min-height:calc(100dvh - 71px)}
+.ig-l{display:grid;place-items:center;padding:30px 20px;background:var(--c)}
+body.a .ig-l{background:#dededa}body.c .ig-l{background:var(--ac)}
+.ig-r{padding:clamp(28px,3.4vw,52px) clamp(18px,3.4vw,56px);display:grid;gap:26px;align-content:center;min-width:0}
+.tel{width:100%;max-width:372px;height:740px;background:#fff;border:10px solid #0c0c0c;border-radius:50px;overflow:hidden;box-shadow:0 30px 60px -22px rgba(0,0,0,.55);font:14px/1.36 -apple-system,'Segoe UI',Roboto,sans-serif;color:#0c1014}
+.tel .u{padding:22px 16px 10px;font-weight:700;font-size:20px}
+.cab{display:grid;grid-template-columns:82px 1fr;gap:16px;align-items:center;padding:0 16px 10px}
+.av{border:1px solid #dadada;border-radius:50%;aspect-ratio:1;display:grid;place-items:center;overflow:hidden;background:#fff}.av img{width:76%;filter:brightness(0)}
+.num{display:flex;justify-content:space-between}.num b{display:block;font-size:16px}
+.bio{padding:0 16px 12px}.bio b{display:block}.bio a{color:#1f3f95;font-weight:600}
+.bts{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:0 16px 14px}.bts span{background:#eff1f4;border-radius:8px;text-align:center;padding:7px 0;font-weight:600;font-size:13px}.bts span:first-child{background:#4a5df9;color:#fff}
+.des{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;padding:0 16px 14px;text-align:center;font-size:12px}
+.des span{display:grid;place-items:center;aspect-ratio:1;border-radius:50%;background:var(--c);border:3px solid #fff;box-shadow:0 0 0 1px #ccc;margin-bottom:6px;color:var(--c-txt)}
+.des svg{width:46%;fill:none;stroke:currentColor;stroke-width:7;stroke-linejoin:round;stroke-linecap:round}.des .x{fill:var(--ac)}
+body.c .des span{background:var(--ac);color:var(--c)}body.c .des .x{fill:var(--c)}
+.gr{display:grid;grid-template-columns:repeat(3,1fr);gap:2px}.gr img{aspect-ratio:4/5;object-fit:cover;width:100%}
+.sts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(12px,1.4vw,22px)}
+.st{container-type:inline-size;aspect-ratio:9/16;position:relative;overflow:hidden;border-radius:16px;background:#fff;box-shadow:0 14px 34px -14px rgba(0,0,0,.36);display:flex;flex-direction:column}
+.st h3{font-stretch:112%;font-weight:790;font-size:10.6cqw;line-height:1;letter-spacing:-.025em;text-wrap:balance}
+.st p{font-size:5.4cqw;line-height:1.25}
+.st .t{padding:7cqw 7.5cqw;display:grid;gap:3.4cqw}
+.st .pal{font-stretch:125%;font-weight:850;font-size:17cqw;line-height:1;letter-spacing:-.03em;padding:4cqw 5cqw;justify-self:start;background:var(--ac);color:var(--ac-txt)}
+.st .fin{flex:1;align-content:center;gap:6cqw}
+.st>img,.st .ph img{width:100%;object-fit:cover}
+/* A: la foto va con passepartout y marco */
+.a .st .ph{margin:17cqw 8cqw 0;border:2.4cqw solid #111;padding:4cqw;background:#fff}.a .st .ph img{aspect-ratio:1/1}
+.a .st.f{background:#111;color:#fff}
+/* B: mitad foto, mitad color */
+.b .st .ph img{aspect-ratio:9/8.8}.b .st{background:var(--c);color:#fff}.b .st:nth-child(2){background:var(--ac);color:var(--ac-txt)}
+.b .st .pal{border-radius:3cqw}
+/* C: foto entera y titular gigante encima */
+.c .st .ph{position:absolute;inset:0}.c .st .ph img{height:100%}
+.c .st .t{position:relative;margin-top:auto;background:var(--c);color:#fff;margin:auto 5cqw 15cqw;border-radius:7cqw}
+.c .st.f{background:var(--ac);color:var(--ac-txt)}.c .st.f .t{background:none;color:inherit;margin:0}
+.c .st .pal{background:var(--c);color:#fff;border-radius:99cqw;padding:4.5cqw 7cqw}
+
+/* ---------- TIENDA ---------- */
+.promo{background:var(--c);color:var(--c-txt);display:flex;justify-content:center;gap:6px 44px;padding:9px 16px;font-weight:620;font-size:15.5px;flex-wrap:wrap}
+.hd{display:grid;grid-template-columns:auto minmax(180px,460px) auto;gap:18px 40px;align-items:center;justify-content:space-between;padding:16px clamp(16px,3.4vw,56px)}
+.hd .logo{height:46px;filter:brightness(0)}
+.bus{display:flex;align-items:center;gap:10px;background:var(--suave);border-radius:var(--rb);min-height:48px;padding:0 18px;color:var(--gris)}
+.bus svg,.car svg{width:21px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.car{display:flex;gap:9px;align-items:center;font-weight:650}
+.nav{display:flex;gap:6px 30px;padding:0 clamp(16px,3.4vw,56px) 14px;font-weight:600;overflow-x:auto;white-space:nowrap;scrollbar-width:none}
+.sec{padding:clamp(36px,4.6vw,68px) clamp(16px,3.4vw,56px) 0}
+.sec-h{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:16px;margin-bottom:26px}
+.med{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;max-width:100%}
+.med button{min-height:44px;padding:0 15px;border-radius:var(--rb);background:var(--suave);font-weight:620;white-space:nowrap}.med button[aria-pressed=true]{background:var(--c);color:var(--c-txt)}
+.prods{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:34px clamp(14px,1.8vw,28px)}
+.pr{display:grid;gap:4px;align-content:start}
+.pr .im{background:var(--suave);border-radius:var(--r);overflow:hidden;margin-bottom:10px;padding:7%}
+.pr .im img{width:100%;aspect-ratio:1;object-fit:contain;mix-blend-mode:multiply}
+.pr b{font-size:18px;font-weight:690;line-height:1.2}.pr small{font-size:15.5px;color:var(--gris)}
+.pr .pz{font-size:23px;font-weight:760;letter-spacing:-.01em;margin-top:5px}
+.pr .btn{margin-top:11px;min-height:46px;justify-self:start}
+body.a .pr .im{background:#fff;border:1px solid var(--linea)}
+body.a .pr .btn{background:#fff;color:#111;box-shadow:inset 0 0 0 2px #111}
+/* Portadas */
+.h1{position:relative;min-height:min(660px,72vh);background:url('public/images/pared-vacia-consola.webp') 100% 62%/126% auto;display:grid;grid-template-columns:1fr 1.05fr;gap:30px;padding:clamp(28px,4vw,56px) clamp(16px,3.4vw,56px) 28px}
+.h1 h1{font-size:clamp(40px,5.1vw,78px)}
+.h1 .tx{display:grid;gap:20px;align-content:start;justify-items:start}.h1 .tx p{font-size:20px;max-width:30ch;font-weight:520}
+.h1 .cu{justify-self:center;align-self:start;width:min(100%,430px)}
+.h1 .pick{position:absolute;right:clamp(16px,3.4vw,56px);bottom:24px;background:#fff;padding:12px;border-radius:8px;display:flex;gap:12px;align-items:center}
+.pick button{width:62px;height:62px;border-radius:4px;overflow:hidden;opacity:.72}.pick button[aria-pressed=true]{opacity:1;box-shadow:0 0 0 3px #111}.pick img{width:100%;height:100%;object-fit:cover;transform:scale(1.55)}
+.pick .d{padding:0 10px;line-height:1.25}.pick .d b{display:block;font-size:20px}
+.h2{display:grid;grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr);min-height:min(640px,70vh)}
+.h2 .tx{background:var(--c);color:#fff;padding:clamp(30px,4vw,64px) clamp(16px,3.4vw,56px);display:grid;gap:24px;align-content:center;justify-items:start}
+.h2 h1{font-size:clamp(40px,4.9vw,76px)}.h2 .tx p{font-size:20px;max-width:34ch}.h2 .btn{background:#fff;color:var(--c)}
+.h2 .pa{background:var(--ac);display:flex;align-items:center;justify-content:center;gap:clamp(14px,2vw,32px);padding:30px}
+.h2 .pa>div{display:grid;gap:clamp(14px,2vw,32px)}.h2 .pa>div:first-child{width:36%}.h2 .pa>div:last-child{width:46%}
+.h3{padding:clamp(24px,3vw,44px) clamp(16px,3.4vw,56px) 0}
+.h3 h1{font-size:clamp(50px,9.7vw,168px);font-stretch:108%;font-weight:830;letter-spacing:-.045em;line-height:.88;color:var(--c);text-wrap:initial}
+.h3 .fi{display:grid;grid-template-columns:1.5fr 1fr 1fr 1.5fr;gap:clamp(10px,1.4vw,20px);margin-top:clamp(20px,2.4vw,34px);align-items:stretch}
+.h3 .it{position:relative;border-radius:var(--r);overflow:hidden;height:clamp(230px,29vw,440px)}
+.h3 .it .crop{width:100%;height:100%}
+.h3 .eti{position:absolute;left:14px;bottom:14px;background:var(--c);color:#fff;border-radius:99px;padding:9px 17px;font-weight:720}
+.tem{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:clamp(10px,1.2vw,18px)}
+.tem div{font-weight:680;font-size:18px;display:grid;gap:9px}.tem .crop{aspect-ratio:1;border-radius:var(--r)}
+.tem .crop img,.h3 .crop img{width:100%;height:100%;object-fit:cover;inset:0}
+.enm{margin-top:clamp(44px,5vw,76px);display:grid;grid-template-columns:1fr 1fr;background:var(--suave)}
+.enm img{width:100%;height:100%;max-height:480px;object-fit:cover}.enm div{padding:clamp(28px,4vw,64px);display:grid;gap:18px;align-content:center;justify-items:start}.enm p{font-size:19px;max-width:38ch;color:var(--gris)}
+body.b .enm{background:var(--ac)}body.c .enm{background:var(--c);color:#fff}body.c .enm p{color:#fff}body.c .enm .btn{background:#fff;color:var(--c)}
+body.a .enm{background:#111;color:#fff}body.a .enm p{color:#ddd}body.a .enm .btn{background:var(--ac);color:#111}
+@media(max-width:1080px){.ig{grid-template-columns:minmax(0,1fr)}.sts{grid-template-columns:repeat(4,46vw);overflow-x:auto;margin:0 -18px;padding:6px 18px 26px}}
+@media(max-width:820px){
+ .num{font-size:12px;gap:8px}.cab{grid-template-columns:70px 1fr;gap:12px}.h3 .eti{left:8px;bottom:8px;padding:7px 12px;font-size:14px}
+ .barra{flex-direction:column;align-items:stretch;padding:10px 12px}.grupo{display:grid;grid-auto-flow:column;grid-auto-columns:1fr}.barra button{padding:0 6px;justify-content:center;font-size:15px;min-height:44px}
+ .hd{grid-template-columns:1fr auto}.bus{grid-column:1/-1;grid-row:2}
+ .promo span:nth-child(3){display:none}.promo{gap:4px 18px;font-size:14px}
+ .prods{grid-template-columns:repeat(2,minmax(0,1fr));gap:26px 14px}.pr .pz{font-size:20px}.pr .btn{padding:0 16px;font-size:15.5px}
+ .h1{grid-template-columns:minmax(0,1fr);min-height:0;padding-bottom:210px;background-position:62% 100%;background-size:auto 62%;background-color:#e9cfa6;background-repeat:no-repeat}
+ .h1{background-size:cover;background-position:62% 100%}.h1 .cu{width:min(66%,270px)}.h1 .pick{left:12px;right:12px;bottom:12px;flex-wrap:wrap}.h1 .pick button{width:52px;height:52px}
+ .h2{grid-template-columns:minmax(0,1fr)}
+ .h3 .fi{grid-template-columns:1fr 1fr}.h3 .it{height:46vw}.h3 h1{font-size:17.2vw}
+ .tem{grid-template-columns:repeat(3,minmax(0,1fr))}.enm{grid-template-columns:minmax(0,1fr)}
+}
+</style>
+</head>
+<body class="a">
+<div class="barra">
+ <div class="grupo" role="group" aria-label="Opción de diseño">
+  <button type="button" data-v="a"><i><span style="background:#111"></span><span style="background:#ffc93c"></span></i>A, negro</button>
+  <button type="button" data-v="b"><i><span style="background:#1c3fe0"></span><span style="background:#cfe0ff"></span></i>B, azul</button>
+  <button type="button" data-v="c"><i><span style="background:#d92b1a"></span><span style="background:#ffd3d0"></span></i>C, rojo</button>
+ </div>
+ <div class="grupo" role="group" aria-label="Qué ver"><button type="button" data-q="ig">Instagram</button><button type="button" data-q="web">Página</button></div>
+</div>
+<main id="ig" class="ig"><div class="ig-l"><div class="tel" id="tel"></div></div><div class="ig-r"><h2 id="ig-h"></h2><div class="sts" id="sts"></div></div></main>
+<main id="web" hidden></main>
+<script>
+const $=s=>document.querySelector(s),W='https://henrisgallery.com/wp-content/uploads/',G='propuesta-ig/grilla/',I='public/images/';
+const LOGO=W+'2022/05/henris-gallery-web.png';
+// nombre, autor, archivo, recorte de la foto dentro de la imagen de 300 px
+const P={
+ mar:['Sunrise in Greece','Deco','2020/01/Sunrise-in-Greece-1',[3,51,297,248]],
+ jirafa:['Giraffe Manor','Deco','2020/02/Girrafe-Manor-1',[40,4,262,296]],
+ porsche:['Porsche 9II IV','Deco','2019/12/Porsche-9II-1',[3,51,297,247]],
+ diego:['Diego Maradona III','Deco','2020/12/5',[53,4,251,297]],
+ escalera:['Meaning of Life','Marcus Cederberg','2020/01/meaning-1',[45,3,259,297]],
+ globo:['Balloon','Nathan Hervieux','2019/11/Balloon1',[2,50,298,248]],
+ cerati:['Gustavo Cerati','Deco','2020/09/VERTI-1',[55,4,248,297]],
+ hotel:['Sport Park, welcome','Alexia Cumin','2019/11/Sport-Park-welcome-1',[3,51,296,248]],
+ leon:['King','Deco','2020/02/king-1',[48,4,256,297]],
+ rosa:['Locked Out','Marcus Cederberg','2020/01/locked-out-1',[53,3,254,298]],
+ bici:['Biking Home','Marcus Cederberg','2020/01/Biking-Home-1',[40,4,263,297]]};
+const src=(k,n=400)=>`${W}${P[k][2]}-${n}x${n}.jpg`;
+// recorta el margen blanco de la imagen de la tienda
+function crop(k,n){const [l,t,r,b]=P[k][3].map((v,i)=>v+(i<2?2:-6)),w=r-l,h=b-t;return `<span class="crop" style="aspect-ratio:${w}/${h}"><img alt="${P[k][0]}" src="${src(k,n)}" style="width:${300/w*100}%;left:${-l/w*100}%;top:${-t/h*100}%"></span>`}
+const lleno=k=>{const [l,t,r,b]=P[k][3],z=300/Math.min(r-l,b-t)*1.05;return `<span class="crop"><img alt="${P[k][0]}" src="${src(k)}" style="transform:scale(${z})"></span>`};
+const marco=k=>`<div class="marco">${crop(k,768)}</div>`;
+const PRE={'30×45':179900,'40×50':209900,'50×70':229900,'60×90':299900,'80×120':449900,'100×150':579900,'110×170':799900};
+const $$$=n=>'$'+Math.round(n).toLocaleString('es-AR');
+let v='a',q='ig',med='30×45',pk='mar';
+
+const ic=['<rect class="x" x="14" y="12" width="31" height="38"/><rect x="55" y="12" width="31" height="38"/><path d="M10 88V74q0-7 7-7h66q7 0 7 7v14"/>','<path class="x" d="M14 88V14h74v24H38v50z"/><path d="M14 14l24 24"/>','<path d="M16 44v44h68V44M10 26l8-14h64l8 14v8q-5 10-14 10t-13-10q-4 10-13 10t-13-10q-4 10-13 10T10 34z"/><path class="x" d="M42 88V62h16v26"/>','<path d="M12 16h76v54H48L28 88V70H12z"/><path d="M42 36q0-9 8-9t8 8q0 6-8 9v4M50 58v.2"/>'];
+$('#tel').innerHTML=`<div class="u">henrisgallery</div><div class="cab"><span class="av"><img src="${LOGO}" alt="Henris"></span><div class="num"><span><b>805</b>publicaciones</span><span><b>44,8 mil</b>seguidores</span><span><b>1.003</b>seguidos</span></div></div><div class="bio"><b>Henris Gallery | Cuadros y marcos</b>Fotos enmarcadas, listas para colgar.<br>También enmarcamos lo tuyo, a medida.<br>Juncal 774, Retiro. Envíos a todo el país.<br><a>henrisgallery.com</a></div><div class="bts"><span>Seguir</span><span>Mensaje</span><span>WhatsApp</span></div><div class="des">${['En tu pared','Acabados','La galería','Cómo pedir'].map((n,i)=>`<div><span><svg viewBox="0 0 100 100">${ic[i]}</svg></span>${n}</div>`).join('')}</div><div class="gr">${['01-fijado1-mesa-juncal','02-fijado2-muelle-living','03-fijado3-canoa-negro-mate','04-fila2-macro-encastre-roble','05-fila2-diptico-costero-living','06-fila2-vertical-piso-roble'].map(x=>`<img src="${G+x}.jpg" alt="">`).join('')}</div>`;
+$('#sts').innerHTML=[['02-fijado2-muelle-living','Mirá cómo queda en tu living','Mandanos una foto de tu pared.'],['04-fila2-macro-encastre-roble','Marco de madera maciza','Petiribí, roble o negro mate.'],['03-fijado3-canoa-negro-mate','Llega listo para colgar','Envíos a todo el país.']].map(([i,h,p])=>`<div class="st"><div class="ph"><img src="${G+i}.jpg" alt=""></div><div class="t"><h3>${h}</h3><p>${p}</p></div></div>`).join('')+`<div class="st f"><div class="t fin"><h3>¿Tenés una pared esperando?</h3><p>Escribinos por mensaje directo:</p><span class="pal">PARED</span></div></div>`;
+
+const HERO={
+a:()=>`<section class="h1"><div class="tx"><h1>Elegí la foto. Mirala en la pared.</h1><p>Lámina sola o con marco y vidrio, lista para colgar.</p><span class="btn">Ver los cuadros</span></div><div class="cu" style="width:${P[pk][3][2]-P[pk][3][0]>P[pk][3][3]-P[pk][3][1]?'':'min(56%,290px)'}">${marco(pk)}</div><div class="pick">${['mar','rosa','porsche','jirafa'].map(k=>`<button type="button" data-k="${k}" aria-pressed="${k===pk}" aria-label="Ver ${P[k][0]}"><img src="${src(k,300)}" alt=""></button>`).join('')}<div class="d">${P[pk][0]}<b>Desde $179.900</b></div></div></section>`,
+b:()=>`<section class="h2"><div class="tx"><h1>Tu pared pide un cuadro</h1><p>Más de 800 fotos en siete medidas, con marco o sin marco. Desde $179.900.</p><span class="btn">Ver los cuadros</span></div><div class="pa"><div>${marco('escalera')}${marco('jirafa')}</div><div>${marco('mar')}${marco('hotel')}</div></div></section>`,
+c:()=>`<section class="h3"><h1>Cuadros listos para colgar</h1><div class="fi">${['mar','diego','rosa','porsche'].map(k=>`<div class="it">${lleno(k)}<span class="eti">Desde $179.900</span></div>`).join('')}</div></section>`};
+const TEM=[['Mar','mar'],['Animales','leon'],['Autos','porsche'],['Ciudades','hotel'],['Música','cerati'],['Minimalistas','bici']];
+function web(){
+ $('#web').innerHTML=`<div class="promo"><span>3 cuotas sin interés</span><span>15% off en efectivo</span><span>Envíos a todo el país</span></div>
+ <div class="hd"><img class="logo" src="${LOGO}" alt="Henris Gallery"><div class="bus"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M16 16l5 5"/></svg>Buscar: mar, Maradona, autos</div><div class="car"><svg viewBox="0 0 24 24"><path d="M4 8h16l-1 13H5zM8 8a4 4 0 018 0"/></svg>Carrito</div></div>
+ <nav class="nav"><span>Todos</span><span>Temáticas</span><span>Artistas</span><span>Enmarcá lo tuyo</span><span>Probalo en tu pared</span></nav>${HERO[v]()}
+ <section class="sec"><div class="sec-h"><h2>¿Qué te gusta?</h2></div><div class="tem">${TEM.map(([n,k])=>`<div>${lleno(k)}${n}</div>`).join('')}</div></section>
+ <section class="sec"><div class="sec-h"><h2>Elegí tu cuadro</h2><div class="med" role="group" aria-label="Medida en centímetros">${Object.keys(PRE).map(m=>`<button type="button" data-m="${m}" aria-pressed="${m===med}">${m}</button>`).join('')}</div></div>
+ <div class="prods">${['mar','jirafa','porsche','diego','escalera','globo','cerati','hotel'].map(k=>`<article class="pr"><div class="im"><img src="${src(k)}" alt="${P[k][0]}"></div><b>${P[k][0]}</b><small>${P[k][1]}</small><span class="pz">${$$$(PRE[med])}</span><small>3 cuotas de ${$$$(PRE[med]/3)}</small><span class="btn">Agregar</span></article>`).join('')}</div></section>
+ <section class="enm"><img src="${G}01-fijado1-mesa-juncal.jpg" alt="Muestras de marcos"><div><h2>También enmarcamos lo tuyo</h2><p>Traé tu foto, lámina o dibujo a Juncal 774, o pasanos las medidas y te cotizamos.</p><span class="btn">Calcular precio</span></div></section>`}
+const TIT={a:'Negro y amarillo: las fotos ponen el color',b:'Azul y celeste: fresco y directo',c:'Rojo y rosa: el que más grita'};
+function ver(){document.body.className=v;$('#ig').hidden=q!=='ig';$('#web').hidden=q!=='web';$('#ig-h').textContent=TIT[v];
+ document.querySelectorAll('[data-v]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v));document.querySelectorAll('[data-q]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.q===q));
+ if(q==='web')web();history.replaceState(null,'','#'+v+'-'+q)}
+document.onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;if(d.v){v=d.v;ver()}else if(d.q){q=d.q;ver();scrollTo(0,0)}else if(d.m){med=d.m;web()}else if(d.k){pk=d.k;web()}};
+const h=location.hash.slice(1).split('-');if('abc'.includes(h[0])&&h[0])v=h[0];if(h[1]==='web')q='web';ver();
+</script>
+</body>
+</html>

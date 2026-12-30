@@ -1,17 +1,18 @@
 # ESTADO — HENRIS GALLERY WEB (henrisgallery.com)
 
 ## Continuidad (bloque de traspaso — se reescribe en cada sesión, ver `docs/PROTOCOLO-IA.md`)
-- Fecha: 2026-12-30 · Herramienta: Antigravity (cierre de sesión para traspaso a otra IA)
+- Fecha: 2026-12-30 · Herramienta: Claude Code (Opus 5.6)
 - Carpeta oficial: `C:\Users\fcapello\work\proyectos\Henris`
 - Repositorio GitHub: https://github.com/facundocapello-blip/henris-gallery · Rama de trabajo: `main`
-- Commit base: `01c99b3` (activos de propuesta IG, stories, destacadas, reels y primera versión de `Propuesta-Instagram-Henris.html`; pusheado a `origin/main`)
+- Commit base: `8bcf627` (lo de esta sesión está en commits locales, SIN push: falta OK de Facundo)
 - Estable / rollback: tag `estable-20261229` (`f67428e`) en GitHub · respaldo portátil local `Henris-Gallery.html` (V2, `f7eacf9`) intacto
-- Publicado: Web en `Henris-Gallery.html` / `dist/`. Nota: GitHub Actions tiene jobs `queued` en GitHub (`deploy-pages.yml` / `pages-build-deployment`), por lo que `facundocapello-blip.github.io/henris-gallery/` aún devuelve 404; para link inmediato a Mati conviene subir a Cloudflare Pages / Vercel / Netlify.
-- En curso: nada
+- Publicado: nada nuevo.
+- En curso: Facundo elige variante A (negro y amarillo), B (azul y celeste) o C (rojo y rosa) en `Variantes-Henris.html`.
 - Sin commitear: nada
 - Decisiones de Facundo vigentes:
-  - **Para la web pública (`henrisgallery.com`):** se mantiene la estética V2 + Simulador Pro de Pared (`5f99404`).
-  - **NUEVA DECISIÓN CRÍTICA para `Propuesta-Instagram-Henris.html` (presentación interna para Mati):** **NO usar el formato Henris** (nada de `Cormorant Garamond` serif, ni `IBM Plex Mono` excesivo, ni `border-radius: 0px`, ni estética «Papel de Algodón» rígida). Como es un deck comercial para mostrarle a Mati y tiene texto estratégico, ese formato resulta feo y pesado de leer. Rehacer `Propuesta-Instagram-Henris.html` como una **presentación ejecutiva moderna, visual, limpia y súper legible** (tipografía sans limpia, jerarquía clara, poco texto de golpe, tarjetas modernas con buen aire, mockup realista de iPhone/Instagram, reproductor limpio de los reels y copiado fácil).
+  - **La estética V2 «Papel de Algodón» queda descartada en todo** (web e Instagram): nada de serif fina ni reglas viejas de tipografía. Los videos y las fotos sí se usan.
+  - **La web tiene que ser e-commerce**, no galería de arte.
+  - El verde de la presentación NO gustó; lo demás sí (tipografía Archivo, estructura).
 - Activos YA producidos y listos en `propuesta-ig/` (conservar y reutilizar, NO hace falta regenerarlos):
   - **Estrategia fuente:** `docs/estrategia-instagram.md`.
   - **Grilla 6 fotos `4:5` (`1080×1350`):** `propuesta-ig/grilla/01-fijado1-mesa-juncal.jpg` .. `06-fila2-vertical-piso-roble.jpg`.
@@ -21,5 +22,12 @@
 - Pruebas reales:
   - Reels verificados con `ffprobe` (`1080×1920`, `30 fps`, `h264` + `aac`) y hojas de contacto.
   - Web `npm run typecheck` y `npm run build`: OK.
-- Pendiente / Próxima tarea inmediata (para la siguiente IA):
-  1. Rediseñar por completo `Propuesta-Instagram-Henris.html` **sin el estilo Henris**: diseño de pitch deck moderno, ultra legible (sans-serif limpia, cards suaves, tabs o pasos visuales cortos, acordeones/popovers para que los captions largos no ensucien la vista principal, mockup realista de celular Instagram y reproductores de los 3 reels).
+- Hecho en esta sesión: `Variantes-Henris.html` (3 diseños, Instagram y página, con fotos y precios reales de henrisgallery.com); `Propuesta-Instagram-Henris.html` rehecha por solapas (todavía en verde); historias y portadas nuevas en `propuesta-ig/v2/` (en verde, originales intactos; script `propuesta-ig/render_v2.mjs`); fuente `public/fonts/archivo.woff2`.
+- Pruebas de esta sesión (Edge, 1440 y 390 px): variantes sin desborde ni imágenes rotas; presentación con copiado y 3 reels funcionando. La app React (`src/`) no se tocó: sin typecheck ni build.
+- Pendiente / Próxima tarea inmediata:
+  1. Con la variante elegida: pasar a esos colores `Propuesta-Instagram-Henris.html` y `propuesta-ig/v2/`. En celular, en el teléfono de la presentación se pegan los números del perfil y se corta «Cómo pedir»: corregir.
+  2. Rehacer la app React como tienda con esa variante y catálogo real (hoy tiene 6 obras y precios inventados); después typecheck, build y prueba visual.
+  3. Las fotos y el logo se cargan desde henrisgallery.com (necesitan internet): pedir OK a Facundo para bajarlas al repo.
+  4. Actualizar las reglas de diseño de `AGENTS.md`.
+  5. Mati confirma: plazos (la tienda dice 3 a 4 días hábiles con stock y unos 20 sin stock), maderas, papel de algodón, prueba en pared sin cargo.
+  6. Revisar la rama remota `gh-pages`, que tuvo actividad reciente.

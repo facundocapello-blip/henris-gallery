@@ -1,1564 +1,480 @@
 <!doctype html>
-<html lang="es">
+<html lang="es-AR">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Henris Gallery — Propuesta Integral de Instagram, Reels y Meta Ads</title>
-  <style>
-    @font-face {
-      font-family: 'Cormorant Garamond';
-      src: url('./public/fonts/cormorant-garamond.woff2') format('woff2');
-      font-weight: 400 600;
-      font-style: normal;
-      font-display: swap;
-    }
-    @font-face {
-      font-family: 'Cormorant Garamond';
-      src: url('./public/fonts/cormorant-garamond-italic.woff2') format('woff2');
-      font-weight: 400 600;
-      font-style: italic;
-      font-display: swap;
-    }
-    @font-face {
-      font-family: 'Inter';
-      src: url('./public/fonts/inter.woff2') format('woff2');
-      font-weight: 400 600;
-      font-style: normal;
-      font-display: swap;
-    }
-    @font-face {
-      font-family: 'IBM Plex Mono';
-      src: url('./public/fonts/ibm-plex-mono.woff2') format('woff2');
-      font-weight: 400 500;
-      font-style: normal;
-      font-display: swap;
-    }
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Henris: propuesta de Instagram</title>
+<style>
+@font-face{font-family:Archivo;src:url('public/fonts/archivo.woff2') format('woff2');font-weight:100 900;font-stretch:62% 125%;font-display:swap}
+:root{--canoa:#0b5650;--canoa-2:#08433e;--sol:#ffc93c;--tinta:#10201e;--gris:#4c5c59;--niebla:#edf3f1;--linea:#d6e0dd;--blanco:#fff;--sombra:0 18px 44px -18px rgba(8,50,46,.34)}
+*{box-sizing:border-box}
+body{margin:0;font:450 18px/1.5 Archivo,system-ui,sans-serif;color:var(--tinta);background:var(--blanco);-webkit-font-smoothing:antialiased}
+h1,h2,h3,p,ul,ol,figure{margin:0;padding:0}
+ul,ol{list-style:none}
+img,video{display:block;max-width:100%}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:inherit}
+h1,h2{font-stretch:112%;font-weight:780;letter-spacing:-.025em;line-height:1.04;text-wrap:balance}
+h1{font-size:clamp(34px,3.7vw,58px)}
+h2{font-size:clamp(30px,3.1vw,48px)}
+h3{font-size:21px;font-weight:720;line-height:1.2;letter-spacing:-.01em}
+:focus-visible{outline:3px solid var(--sol);outline-offset:3px;box-shadow:0 0 0 3px var(--tinta)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 
-    :root {
-      --bg-primary: #F6F4F0;
-      --bg-secondary: #ECE8E1;
-      --border-hairline: #E2DDD5;
-      --border-strong: #C8C1B4;
-      --ink-primary: #161614;
-      --ink-secondary: #5A5750;
-      --accent-oak: #8C6F52;
-      --accent-oak-dark: #6E553C;
-    }
+/* Barra */
+.top{position:sticky;top:0;z-index:20;background:var(--blanco);border-bottom:1px solid var(--linea);display:flex;align-items:center;gap:28px;height:72px;padding:0 clamp(18px,3.4vw,56px)}
+.marca{font-stretch:112%;font-weight:800;font-size:22px;letter-spacing:-.02em}
+.tabs{display:flex;gap:4px;margin-left:auto}
+.tabs button{padding:11px 16px;border-radius:10px;font-weight:600;font-size:17px;color:var(--gris);white-space:nowrap}
+.tabs button:hover{background:var(--niebla);color:var(--tinta)}
+.tabs button[aria-selected=true]{background:var(--canoa);color:#fff}
 
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-      border-radius: 0 !important;
-      box-shadow: none !important;
-    }
+.vista{min-height:calc(100dvh - 72px);padding:clamp(28px,4.2vw,60px) clamp(18px,3.4vw,56px) 72px;max-width:1440px;margin:0 auto}
+.vista[hidden]{display:none!important}
+.cab{display:flex;flex-wrap:wrap;gap:12px 40px;align-items:end;justify-content:space-between;margin-bottom:clamp(24px,3vw,42px)}
+.cab p{max-width:44ch;font-size:19px;color:var(--gris)}
 
-    html {
-      scroll-behavior: smooth;
-      background: var(--bg-primary);
-      color: var(--ink-primary);
-    }
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:48px;padding:0 20px;border-radius:12px;font-weight:660;font-size:17px;background:var(--canoa);color:#fff}
+.btn:hover{background:var(--canoa-2)}
+.btn.claro{background:var(--niebla);color:var(--canoa-2)}
+.btn.claro:hover{background:#dde9e6}
+.btn.ok,.btn.ok:hover{background:var(--sol);color:var(--tinta)}
 
-    body {
-      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-      font-size: 15.5px;
-      line-height: 1.55;
-      background: var(--bg-primary);
-      color: var(--ink-primary);
-      -webkit-font-smoothing: antialiased;
-    }
+/* 1. Perfil */
+#perfil{max-width:none;padding:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr)}
+.p-txt{padding:clamp(28px,4vw,64px) clamp(18px,4vw,72px) 40px clamp(18px,3.4vw,56px);display:flex;flex-direction:column;justify-content:center;gap:30px;max-width:760px;justify-self:end;width:100%}
+.switch{display:inline-grid;grid-template-columns:1fr 1fr;background:var(--niebla);border-radius:14px;padding:5px;align-self:start}
+.switch button{min-height:48px;padding:0 24px;border-radius:10px;font-weight:680;text-align:center}
+.switch button[aria-pressed=true]{background:var(--tinta);color:#fff}
+.puntos{display:grid;gap:20px}
+.puntos li{display:grid;grid-template-columns:34px 1fr;gap:16px}
+.puntos i{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--canoa);margin-top:1px}
+.puntos i svg{width:18px;stroke:#fff;stroke-width:3.4;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.hoy .puntos i{background:var(--sol)}.hoy .puntos i svg{stroke:var(--tinta)}
+.puntos b{display:block;font-size:21px;font-weight:720;line-height:1.25}
+.puntos span{color:var(--gris)}
+.p-fondo{background:var(--canoa);display:grid;place-items:center;padding:28px 18px;transition:background-color .35s}
+.hoy .p-fondo{background:#c3cfcc}
+.pista{color:#fff;font-weight:600;margin-top:18px;text-align:center}
+.hoy .pista{visibility:hidden}
 
-    .serif { font-family: 'Cormorant Garamond', Georgia, serif; }
-    .mono { font-family: 'IBM Plex Mono', monospace; }
+.tel{width:min(392px,100%);height:min(800px,calc(100dvh - 176px));min-height:600px;background:#fff;border:10px solid #0c1413;border-radius:52px;overflow:hidden;box-shadow:0 34px 70px -24px rgba(0,0,0,.6);display:flex;flex-direction:column;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;font-size:14px;line-height:1.36;color:#0c1014}
+.tel .estado{display:flex;justify-content:space-between;align-items:center;padding:11px 24px 5px;font-weight:600;font-size:14px}
+.tel .estado::after{content:'';width:25px;height:12px;border-radius:4px;background:linear-gradient(#0c1014,#0c1014) 2px 2px/17px 8px no-repeat;border:1.5px solid #0c1014}
+.ig-top{display:flex;align-items:center;justify-content:space-between;padding:8px 16px 10px;font-weight:700;font-size:20px}
+.ig-top svg{width:25px;stroke:#0c1014;stroke-width:2;fill:none;stroke-linecap:round}
+.ig-scroll{overflow-y:auto;flex:1;scrollbar-width:none}
+.ig-scroll::-webkit-scrollbar{display:none}
+.ig-cab{display:grid;grid-template-columns:88px 1fr;gap:18px;align-items:center;padding:4px 16px 10px}
+.avatar{border-radius:50%;background:#fff;border:1px solid #dbdfe4;display:grid;place-items:center;aspect-ratio:1;overflow:hidden;flex:none}
+.avatar img{width:76%;filter:brightness(0)}
+.avatar b{font:700 1em/1 Rockwell,'Roboto Slab',serif}
+.ig-num{display:grid;grid-template-columns:repeat(3,auto);justify-content:space-between}
+.ig-num b{display:block;font-size:16px}
+.ig-bio{padding:0 16px 12px}.ig-bio b{display:block}.ig-bio a{color:#1f3f95;font-weight:600}
+.ig-bio .cat{color:#6a717a}
+.ig-btns{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;padding:0 16px 14px}
+.ig-btns span{background:#eff1f4;border-radius:8px;text-align:center;padding:7px 2px;font-weight:600;font-size:13px}
+.ig-btns span:first-child{background:#4a5df9;color:#fff}
+.dest{display:flex;gap:14px;padding:0 16px 14px;overflow-x:auto;scrollbar-width:none}
+.dest::-webkit-scrollbar{display:none}
+.dest>*{width:72px;flex:none;text-align:center;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dest .aro{display:block;width:72px;height:72px;border-radius:50%;border:1px solid #d5dae0;padding:4px;margin-bottom:5px}
+.dest .aro>*{width:100%;height:100%;border-radius:50%;display:block;background:#dfe3e7}
+.dest button:hover .aro{border-color:#0c1014}
+.ig-tabs{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid #e6e9ec}
+.ig-tabs span{display:grid;place-items:center;height:42px}
+.ig-tabs svg{width:23px;stroke:#8a9199;fill:none;stroke-width:2}
+.ig-tabs span:first-child{border-bottom:2px solid #0c1014}.ig-tabs span:first-child svg{stroke:#0c1014}
+.grilla{display:grid;grid-template-columns:repeat(3,1fr);gap:2px}
+.grilla>*{aspect-ratio:4/5;position:relative;overflow:hidden}
+.grilla img{width:100%;height:100%;object-fit:cover;transition:transform .3s}
+.grilla button:hover img{transform:scale(1.05)}
+.grilla button:focus-visible{outline-offset:-4px;z-index:1}
+.pin{position:absolute;top:7px;right:7px;width:19px;fill:#fff;filter:drop-shadow(0 1px 3px rgba(0,0,0,.6))}
+.viejo{background:#e3e7ea;color:#4b545c;display:grid;place-content:center;text-align:center;font-size:12.5px;padding:8px}
+.viejo b{font-size:14px;color:#0c1014;display:block}
 
-    a { color: inherit; text-decoration: none; }
-    button {
-      font: inherit;
-      cursor: pointer;
-      background: none;
-      border: 1px solid var(--border-strong);
-      color: var(--ink-primary);
-    }
-    button:focus-visible, a:focus-visible {
-      outline: 2px solid var(--ink-primary);
-      outline-offset: 2px;
-    }
+/* 2. Historias */
+.grupos{display:grid;gap:34px}
+.grupo{display:grid;grid-template-columns:210px 1fr;gap:28px;align-items:center;border-top:1px solid var(--linea);padding-top:30px}
+.grupo .info img{width:92px;border-radius:50%;margin-bottom:14px}
+.grupo .info p{color:var(--gris);font-size:16.5px;margin-top:4px}
+.tira{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px;max-width:1010px}
+.tira button{border-radius:16px;overflow:hidden;box-shadow:var(--sombra);transition:transform .2s;aspect-ratio:9/16;background:var(--niebla)}
+.tira button:hover{transform:translateY(-5px)}
+.tira img{width:100%;height:100%;object-fit:cover}
 
-    .container {
-      max-width: 1320px;
-      margin: 0 auto;
-      padding: 0 28px;
-    }
+/* 3. Reels */
+.tres{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(20px,2.6vw,40px);align-items:start}
+.reel{display:grid;gap:18px}
+.reel .v{position:relative;border-radius:22px;overflow:hidden;background:#000;aspect-ratio:9/16;max-height:min(66dvh,620px);justify-self:start}
+.reel video{width:100%;height:100%;object-fit:cover}
+.play{position:absolute;inset:0;display:grid;place-items:center;width:100%}
+.play span{width:78px;height:78px;border-radius:50%;background:var(--sol);display:grid;place-items:center;transition:transform .2s}
+.play:hover span{transform:scale(1.08)}
+.play svg{width:32px;margin-left:5px;fill:var(--tinta)}
+.v.on .play{display:none}
+.reel p,.ad-pie p{color:var(--gris);max-width:38ch;margin-top:6px}
 
-    /* Sticky Top Navigation */
-    .topbar {
-      position: sticky;
-      top: 0;
-      z-index: 40;
-      background: var(--bg-primary);
-      border-bottom: 1px solid var(--border-hairline);
-    }
-    .topbar-inner {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 20px;
-      min-height: 68px;
-      flex-wrap: wrap;
-      padding-top: 10px;
-      padding-bottom: 10px;
-    }
-    .brand {
-      display: flex;
-      align-items: baseline;
-      gap: 14px;
-    }
-    .brand-title {
-      font-family: 'Cormorant Garamond', serif;
-      font-size: 26px;
-      font-weight: 600;
-      letter-spacing: 0.04em;
-      text-transform: uppercase;
-    }
-    .brand-sub {
-      font-family: 'IBM Plex Mono', monospace;
-      font-size: 11.5px;
-      letter-spacing: 0.12em;
-      text-transform: uppercase;
-      color: var(--ink-secondary);
-    }
-    .nav-links {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      flex-wrap: wrap;
-    }
-    .nav-link {
-      font-family: 'IBM Plex Mono', monospace;
-      font-size: 12px;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      padding: 10px 14px;
-      border: 1px solid transparent;
-      color: var(--ink-secondary);
-      min-height: 44px;
-      display: inline-flex;
-      align-items: center;
-    }
-    .nav-link:hover {
-      color: var(--ink-primary);
-      border-color: var(--border-hairline);
-      background: var(--bg-secondary);
-    }
-    .nav-cta {
-      background: var(--ink-primary);
-      color: var(--bg-primary);
-      border-color: var(--ink-primary);
-    }
-    .nav-cta:hover {
-      background: var(--accent-oak-dark);
-      border-color: var(--accent-oak-dark);
-      color: var(--bg-primary);
-    }
+/* 4. Anuncios */
+.ad{background:#fff;border:1px solid var(--linea);border-radius:18px;overflow:hidden;box-shadow:var(--sombra);font-family:-apple-system,'Segoe UI',Roboto,sans-serif;font-size:15.5px;line-height:1.42;color:#0c1014}
+.ad-cab{display:flex;gap:11px;align-items:center;padding:14px 16px 10px}
+.ad-cab .avatar{width:42px}
+.ad-cab div span{color:#65707a;font-size:13.5px;display:block}
+.ad-t{padding:0 16px 12px}
+.ad-t button{color:#65707a;font-weight:600}
+.ad>img{aspect-ratio:1/1;object-fit:cover;width:100%}
+.ad-cta{display:flex;align-items:center;justify-content:space-between;gap:14px;background:#f0f3f5;padding:13px 16px}
+.ad-cta small{display:block;color:#65707a;font-size:13px}
+.ad-cta b{line-height:1.25;display:block}
+.ad-cta em{font-style:normal;font-weight:650;background:#dfe4e8;border-radius:8px;padding:10px 13px;white-space:nowrap;font-size:14.5px}
+.ad-pie{margin-top:18px;display:grid;gap:14px;justify-items:start}
 
-    /* Hero */
-    .hero {
-      padding: 56px 0 44px;
-      border-bottom: 1px solid var(--border-hairline);
-    }
-    .kicker {
-      font-family: 'IBM Plex Mono', monospace;
-      font-size: 12px;
-      letter-spacing: 0.14em;
-      text-transform: uppercase;
-      color: var(--accent-oak-dark);
-      margin-bottom: 14px;
-      display: block;
-    }
-    .hero h1 {
-      font-family: 'Cormorant Garamond', serif;
-      font-weight: 500;
-      font-size: clamp(36px, 4.6vw, 60px);
-      line-height: 1.06;
-      max-width: 940px;
-      margin-bottom: 18px;
-    }
-    .hero h1 em {
-      font-style: italic;
-      color: var(--accent-oak-dark);
-    }
-    .hero-lead {
-      max-width: 780px;
-      color: var(--ink-secondary);
-      font-size: 16.5px;
-      margin-bottom: 34px;
-    }
-    .kpi-grid {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      border: 1px solid var(--border-strong);
-      background: var(--bg-secondary);
-    }
-    .kpi-cell {
-      padding: 22px 24px;
-      border-right: 1px solid var(--border-strong);
-    }
-    .kpi-cell:last-child { border-right: none; }
-    .kpi-label {
-      font-family: 'IBM Plex Mono', monospace;
-      font-size: 11px;
-      letter-spacing: 0.12em;
-      text-transform: uppercase;
-      color: var(--accent-oak-dark);
-      margin-bottom: 8px;
-    }
-    .kpi-title {
-      font-family: 'Cormorant Garamond', serif;
-      font-size: 25px;
-      font-weight: 600;
-      line-height: 1.15;
-      margin-bottom: 6px;
-    }
-    .kpi-desc {
-      font-size: 14px;
-      color: var(--ink-secondary);
-    }
+/* 5. Mensajes */
+.msj{display:grid;grid-template-columns:minmax(0,400px) minmax(0,1fr);gap:clamp(24px,4vw,64px);align-items:start}
+.lista{display:grid;gap:8px}
+.lista h3{margin:20px 0 4px}.lista h3:first-child{margin-top:0}
+.lista button{padding:15px 18px;border-radius:12px;background:var(--niebla);font-weight:640}
+.lista button:hover{background:#dfeae7}
+.lista button[aria-pressed=true]{background:var(--canoa);color:#fff}
+.chat{background:#e8ded3;border-radius:22px;overflow:hidden;box-shadow:var(--sombra);max-width:620px;font-family:-apple-system,'Segoe UI',Roboto,sans-serif;font-size:17px}
+.chat-cab{background:#fff;padding:12px 18px;display:flex;align-items:center;gap:12px;font-weight:650}
+.chat-cab .avatar{width:42px}
+.burb{padding:26px 18px;display:grid;gap:10px;min-height:330px;align-content:start}
+.burb p{padding:11px 15px;border-radius:14px;max-width:84%;white-space:pre-line;color:#0c1014;line-height:1.42}
+.burb .el{background:#fff;justify-self:start;border-top-left-radius:3px}
+.burb .yo{background:#d8f5cd;justify-self:end;border-top-right-radius:3px}
+.msj .btn{margin-top:18px}
 
-    /* Sections */
-    .section {
-      padding: 60px 0;
-      border-bottom: 1px solid var(--border-hairline);
-      scroll-margin-top: 88px;
-    }
-    .section-head {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-end;
-      gap: 24px;
-      margin-bottom: 32px;
-      flex-wrap: wrap;
-    }
-    .section-head h2 {
-      font-family: 'Cormorant Garamond', serif;
-      font-weight: 500;
-      font-size: clamp(30px, 3.4vw, 44px);
-      line-height: 1.1;
-    }
-    .section-head p {
-      color: var(--ink-secondary);
-      max-width: 620px;
-      margin-top: 8px;
-    }
+/* 6. Siguiente */
+.sig{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:clamp(28px,5vw,80px);align-items:start}
+.pasos{display:grid;gap:0;counter-reset:p}
+.pasos li{counter-increment:p;display:grid;grid-template-columns:56px 1fr;gap:20px;padding:20px 0;border-top:1px solid var(--linea)}
+.pasos li::before{content:counter(p);font-stretch:112%;font-weight:800;font-size:40px;line-height:1;color:var(--canoa)}
+.pasos p,.conf p{color:var(--gris);margin-top:3px}
+.conf{background:var(--sol);border-radius:22px;padding:clamp(24px,2.8vw,40px)}
+.conf h3{font-size:28px;font-stretch:112%;font-weight:780}
+.conf ul{display:grid;gap:18px;margin:22px 0 0}
+.conf p{color:#3d3208}
 
-    .btn {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      min-height: 44px;
-      padding: 10px 18px;
-      font-family: 'IBM Plex Mono', monospace;
-      font-size: 12px;
-      letter-spacing: 0.1em;
-      text-transform: uppercase;
-      border: 1px solid var(--ink-primary);
-      background: var(--bg-primary);
-      color: var(--ink-primary);
-      transition: background 0.15s ease, color 0.15s ease;
-    }
-    .btn:hover {
-      background: var(--bg-secondary);
-    }
-    .btn-primary {
-      background: var(--ink-primary);
-      color: var(--bg-primary);
-    }
-    .btn-primary:hover {
-      background: var(--accent-oak-dark);
-      border-color: var(--accent-oak-dark);
-      color: var(--bg-primary);
-    }
-    .btn-group {
-      display: inline-flex;
-      border: 1px solid var(--ink-primary);
-    }
-    .btn-group button {
-      border: none;
-      border-right: 1px solid var(--ink-primary);
-      padding: 10px 18px;
-      min-height: 44px;
-      font-family: 'IBM Plex Mono', monospace;
-      font-size: 12px;
-      letter-spacing: 0.09em;
-      text-transform: uppercase;
-      background: var(--bg-primary);
-      color: var(--ink-secondary);
-    }
-    .btn-group button:last-child { border-right: none; }
-    .btn-group button[aria-pressed="true"] {
-      background: var(--ink-primary);
-      color: var(--bg-primary);
-    }
+/* Ventanas */
+dialog{border:0;padding:0;color:inherit}
+dialog::backdrop{background:rgba(6,26,24,.72)}
+#ficha{margin:0 0 0 auto;height:100dvh;max-height:none;width:min(560px,100%);max-width:none;background:#fff}
+#ficha[open]{animation:entra .28s cubic-bezier(.2,.8,.2,1)}
+@keyframes entra{from{transform:translateX(60px);opacity:0}}
+.f-in{height:100%;overflow-y:auto}
+.f-in>img{width:100%;max-height:46dvh;object-fit:cover}
+.f-txt{padding:26px clamp(20px,4vw,34px) 40px;display:grid;gap:18px;justify-items:start}
+.f-txt h2{font-size:31px}
+.cap{white-space:pre-line}
+.dm{background:var(--niebla);border-radius:16px;padding:20px;display:grid;gap:12px;justify-items:start;width:100%}
+.x{position:absolute;top:16px;right:16px;width:48px;height:48px;border-radius:50%;background:#fff;display:grid;place-items:center;z-index:3;box-shadow:0 2px 12px rgba(0,0,0,.28)}
+.x svg{width:20px;stroke:var(--tinta);stroke-width:3;stroke-linecap:round}
+#story{background:none;margin:auto;overflow:visible;max-width:none;max-height:none}
+.st{position:relative;height:min(92dvh,860px);aspect-ratio:9/16;max-width:100vw;border-radius:20px;overflow:hidden;background:#000}
+.st>img{width:100%;height:100%;object-fit:cover}
+.barras{position:absolute;inset:12px 12px auto;display:flex;gap:5px;z-index:2}
+.barras i{flex:1;height:4px;border-radius:2px;background:rgba(130,140,138,.6);overflow:hidden}
+.barras i::after{content:'';display:block;height:100%;width:0;background:#fff;box-shadow:0 0 3px rgba(0,0,0,.5)}
+.barras i.ya::after{width:100%}
+.barras i.va::after{animation:llena 5s linear forwards}
+@keyframes llena{to{width:100%}}
+.st .zona{position:absolute;inset:80px 0 0;width:40%}
+.st .zona.der{left:auto;right:0;width:60%}
+.st .zona:focus-visible{outline-offset:-6px}
+.st .x{top:28px}
 
-    /* Section 01: Profile Simulator + Post Inspector */
-    .profile-workspace {
-      display: grid;
-      grid-template-columns: 470px 1fr;
-      gap: 32px;
-      align-items: start;
-    }
-    .ig-device {
-      border: 1.5px solid var(--ink-primary);
-      background: var(--bg-primary);
-    }
-    .ig-topbar {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding: 14px 18px;
-      border-bottom: 1px solid var(--border-hairline);
-      background: var(--bg-secondary);
-    }
-    .ig-handle {
-      font-family: 'IBM Plex Mono', monospace;
-      font-size: 14px;
-      font-weight: 500;
-      letter-spacing: 0.04em;
-    }
-    .ig-tag {
-      font-family: 'IBM Plex Mono', monospace;
-      font-size: 11px;
-      letter-spacing: 0.1em;
-      padding: 4px 8px;
-      background: var(--ink-primary);
-      color: var(--bg-primary);
-      text-transform: uppercase;
-    }
-    .ig-header {
-      padding: 20px 18px 16px;
-    }
-    .ig-stats-row {
-      display: flex;
-      align-items: center;
-      gap: 20px;
-      margin-bottom: 16px;
-    }
-    .ig-avatar {
-      width: 74px;
-      height: 74px;
-      border: 1.5px solid var(--ink-primary);
-      background: var(--ink-primary);
-      color: var(--bg-primary);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-family: 'Cormorant Garamond', serif;
-      font-size: 28px;
-      letter-spacing: 0.08em;
-      flex-shrink: 0;
-    }
-    .ig-counts {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      flex: 1;
-      text-align: center;
-      gap: 6px;
-    }
-    .ig-count-num {
-      font-family: 'IBM Plex Mono', monospace;
-      font-size: 15px;
-      font-weight: 500;
-      display: block;
-    }
-    .ig-count-lbl {
-      font-size: 12px;
-      color: var(--ink-secondary);
-    }
-    .ig-bio-name {
-      font-weight: 600;
-      font-size: 15px;
-      margin-bottom: 2px;
-    }
-    .ig-bio-cat {
-      font-size: 12.5px;
-      color: var(--accent-oak-dark);
-      margin-bottom: 6px;
-      font-family: 'IBM Plex Mono', monospace;
-    }
-    .ig-bio-lines {
-      font-size: 13.8px;
-      line-height: 1.45;
-      white-space: pre-line;
-      color: var(--ink-primary);
-    }
-    .ig-bio-link {
-      display: inline-block;
-      margin-top: 6px;
-      font-family: 'IBM Plex Mono', monospace;
-      font-size: 13px;
-      font-weight: 500;
-      color: var(--accent-oak-dark);
-      border-bottom: 1px solid var(--accent-oak);
-    }
-    .ig-highlights {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 10px;
-      padding: 12px 18px 18px;
-      border-bottom: 1px solid var(--border-hairline);
-    }
-    .ig-hl-btn {
-      border: 1px solid transparent;
-      padding: 6px 4px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 6px;
-      text-align: center;
-      background: transparent;
-    }
-    .ig-hl-btn:hover {
-      background: var(--bg-secondary);
-      border-color: var(--border-strong);
-    }
-    .ig-hl-thumb {
-      width: 66px;
-      height: 66px;
-      border: 1.5px solid var(--border-strong);
-      padding: 3px;
-      background: var(--bg-primary);
-    }
-    .ig-hl-thumb img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      display: block;
-    }
-    .ig-hl-title {
-      font-size: 12px;
-      color: var(--ink-primary);
-      line-height: 1.2;
-    }
-
-    /* 3x2 4:5 Feed Grid */
-    .ig-grid {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 2px;
-      background: var(--border-hairline);
-      border-top: 1px solid var(--border-hairline);
-    }
-    .ig-cell {
-      position: relative;
-      aspect-ratio: 4 / 5;
-      overflow: hidden;
-      border: none;
-      padding: 0;
-      background: var(--bg-secondary);
-      display: block;
-    }
-    .ig-cell img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      display: block;
-      transition: transform 0.25s ease;
-    }
-    .ig-cell:hover img {
-      transform: scale(1.03);
-    }
-    .ig-cell[aria-selected="true"] {
-      outline: 3px solid var(--ink-primary);
-      outline-offset: -3px;
-      z-index: 2;
-    }
-    .pin-badge {
-      position: absolute;
-      top: 6px;
-      right: 6px;
-      background: var(--ink-primary);
-      color: var(--bg-primary);
-      font-family: 'IBM Plex Mono', monospace;
-      font-size: 10px;
-      letter-spacing: 0.08em;
-      padding: 2px 6px;
-    }
-
-    /* Diagnosis Before panel inside device */
-    .before-warning {
-      padding: 20px 18px;
-      background: var(--bg-secondary);
-      display: none;
-      flex-direction: column;
-      gap: 14px;
-    }
-    .before-item {
-      border: 1px solid var(--border-strong);
-      background: var(--bg-primary);
-      padding: 14px 16px;
-    }
-    .before-item strong {
-      display: block;
-      font-family: 'IBM Plex Mono', monospace;
-      font-size: 12px;
-      color: #7A4B3A;
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
-      margin-bottom: 4px;
-    }
-
-    /* Inspector Panel */
-    .inspector {
-      border: 1px solid var(--border-strong);
-      background: var(--bg-secondary);
-      padding: 28px;
-      display: grid;
-      grid-template-columns: 300px 1fr;
-      gap: 28px;
-    }
-    .inspector-media {
-      border: 1px solid var(--border-strong);
-      background: var(--bg-primary);
-      aspect-ratio: 4 / 5;
-      overflow: hidden;
-    }
-    .inspector-media img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      display: block;
-    }
-    .inspector-body {
-      display: flex;
-      flex-direction: column;
-      gap: 16px;
-    }
-    .meta-pills {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-    }
-    .pill {
-      font-family: 'IBM Plex Mono', monospace;
-      font-size: 11.5px;
-      letter-spacing: 0.1em;
-      text-transform: uppercase;
-      padding: 5px 10px;
-      border: 1px solid var(--border-strong);
-      background: var(--bg-primary);
-    }
-    .pill-dark {
-      background: var(--ink-primary);
-      color: var(--bg-primary);
-      border-color: var(--ink-primary);
-    }
-    .inspector-title {
-      font-family: 'Cormorant Garamond', serif;
-      font-size: 32px;
-      font-weight: 500;
-      line-height: 1.12;
-    }
-    .hook-box {
-      border-left: 3px solid var(--accent-oak);
-      padding: 10px 16px;
-      background: var(--bg-primary);
-      font-family: 'Cormorant Garamond', serif;
-      font-style: italic;
-      font-size: 21px;
-      line-height: 1.28;
-    }
-    .caption-box {
-      border: 1px solid var(--border-strong);
-      background: var(--bg-primary);
-      padding: 16px 18px;
-      font-size: 14.5px;
-      line-height: 1.55;
-      white-space: pre-line;
-      max-height: 250px;
-      overflow-y: auto;
-    }
-    .dm-preview {
-      border: 1px solid var(--ink-primary);
-      background: var(--bg-primary);
-      padding: 14px 16px;
-    }
-    .dm-preview-lbl {
-      font-family: 'IBM Plex Mono', monospace;
-      font-size: 11px;
-      letter-spacing: 0.12em;
-      text-transform: uppercase;
-      color: var(--accent-oak-dark);
-      margin-bottom: 6px;
-    }
-
-    /* Section 02: Reels 9:16 */
-    .reels-grid {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 24px;
-    }
-    .reel-card {
-      border: 1px solid var(--border-strong);
-      background: var(--bg-secondary);
-      display: flex;
-      flex-direction: column;
-    }
-    .reel-video-wrap {
-      aspect-ratio: 9 / 16;
-      background: #161614;
-      border-bottom: 1px solid var(--border-strong);
-      position: relative;
-    }
-    .reel-video-wrap video {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      display: block;
-    }
-    .reel-info {
-      padding: 20px 22px;
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-      flex: 1;
-    }
-    .reel-info h3 {
-      font-family: 'Cormorant Garamond', serif;
-      font-size: 26px;
-      font-weight: 600;
-      line-height: 1.15;
-    }
-    .reel-info p {
-      font-size: 14px;
-      color: var(--ink-secondary);
-      flex: 1;
-    }
-
-    /* Section 03: Stories 9:16 */
-    .story-deck {
-      margin-bottom: 36px;
-    }
-    .story-deck:last-child { margin-bottom: 0; }
-    .story-deck-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 16px;
-      flex-wrap: wrap;
-      gap: 12px;
-    }
-    .story-deck-header h3 {
-      font-family: 'Cormorant Garamond', serif;
-      font-size: 28px;
-      font-weight: 500;
-    }
-    .stories-row {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 18px;
-    }
-    .story-thumb-btn {
-      border: 1px solid var(--border-strong);
-      background: var(--bg-secondary);
-      padding: 0;
-      text-align: left;
-      display: flex;
-      flex-direction: column;
-    }
-    .story-thumb-btn img {
-      width: 100%;
-      aspect-ratio: 9 / 16;
-      object-fit: cover;
-      display: block;
-      border-bottom: 1px solid var(--border-strong);
-    }
-    .story-thumb-cap {
-      padding: 10px 12px;
-      font-family: 'IBM Plex Mono', monospace;
-      font-size: 11.5px;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      color: var(--ink-primary);
-    }
-
-    /* Section 04: Meta Ads + WhatsApp Closing */
-    .ads-grid {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 24px;
-      margin-bottom: 40px;
-    }
-    .ad-card {
-      border: 1px solid var(--border-strong);
-      background: var(--bg-secondary);
-      display: flex;
-      flex-direction: column;
-    }
-    .ad-header {
-      padding: 14px 18px;
-      border-bottom: 1px solid var(--border-hairline);
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      background: var(--bg-primary);
-    }
-    .ad-copy {
-      padding: 16px 18px;
-      font-size: 14px;
-      line-height: 1.5;
-      color: var(--ink-primary);
-      flex: 1;
-    }
-    .ad-media {
-      aspect-ratio: 4 / 5;
-      border-top: 1px solid var(--border-hairline);
-      border-bottom: 1px solid var(--border-hairline);
-      overflow: hidden;
-    }
-    .ad-media img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      display: block;
-    }
-    .ad-cta-bar {
-      padding: 14px 18px;
-      background: var(--bg-primary);
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 12px;
-    }
-    .ad-cta-title {
-      font-weight: 600;
-      font-size: 14px;
-    }
-    .ad-cta-sub {
-      font-family: 'IBM Plex Mono', monospace;
-      font-size: 11px;
-      color: var(--ink-secondary);
-      text-transform: uppercase;
-    }
-
-    .scripts-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 24px;
-    }
-    .script-box {
-      border: 1px solid var(--border-strong);
-      background: var(--bg-secondary);
-      padding: 26px;
-      display: flex;
-      flex-direction: column;
-      gap: 16px;
-    }
-    .script-box h3 {
-      font-family: 'Cormorant Garamond', serif;
-      font-size: 28px;
-      font-weight: 500;
-    }
-    .step-item {
-      border: 1px solid var(--border-strong);
-      background: var(--bg-primary);
-      padding: 14px 16px;
-    }
-    .step-item .mono-lbl {
-      font-family: 'IBM Plex Mono', monospace;
-      font-size: 11.5px;
-      letter-spacing: 0.1em;
-      color: var(--accent-oak-dark);
-      text-transform: uppercase;
-      margin-bottom: 4px;
-      display: block;
-    }
-
-    /* Modal Lightbox for Stories */
-    dialog.story-modal {
-      border: 2px solid var(--ink-primary);
-      background: var(--bg-primary);
-      color: var(--ink-primary);
-      padding: 0;
-      max-width: 520px;
-      width: 92vw;
-      margin: auto;
-    }
-    dialog.story-modal::backdrop {
-      background: rgba(22, 22, 20, 0.76);
-    }
-    .modal-bar {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding: 12px 16px;
-      border-bottom: 1px solid var(--border-strong);
-      background: var(--bg-secondary);
-    }
-    .modal-img-wrap {
-      background: var(--bg-primary);
-      max-height: 78vh;
-      display: flex;
-      justify-content: center;
-    }
-    .modal-img-wrap img {
-      max-height: 78vh;
-      width: auto;
-      max-width: 100%;
-      display: block;
-    }
-    .modal-nav {
-      display: flex;
-      justify-content: space-between;
-      padding: 12px 16px;
-      border-top: 1px solid var(--border-strong);
-      background: var(--bg-secondary);
-    }
-
-    .toast {
-      position: fixed;
-      bottom: 24px;
-      right: 24px;
-      background: var(--ink-primary);
-      color: var(--bg-primary);
-      padding: 12px 20px;
-      font-family: 'IBM Plex Mono', monospace;
-      font-size: 12.5px;
-      letter-spacing: 0.08em;
-      border: 1px solid var(--border-strong);
-      z-index: 90;
-      display: none;
-    }
-
-    footer {
-      padding: 40px 0 60px;
-      font-family: 'IBM Plex Mono', monospace;
-      font-size: 12px;
-      color: var(--ink-secondary);
-      display: flex;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 16px;
-    }
-
-    @media (max-width: 1080px) {
-      .profile-workspace { grid-template-columns: 1fr; }
-      .inspector { grid-template-columns: 1fr; }
-      .inspector-media { max-width: 360px; }
-      .reels-grid, .ads-grid { grid-template-columns: 1fr; }
-      .stories-row { grid-template-columns: repeat(2, 1fr); }
-      .scripts-grid, .kpi-grid { grid-template-columns: 1fr; }
-      .kpi-cell { border-right: none; border-bottom: 1px solid var(--border-strong); }
-      .kpi-cell:last-child { border-bottom: none; }
-    }
-
-    @media (max-width: 720px) {
-      .topbar { position: static; }
-      .section { scroll-margin-top: 16px; padding: 42px 0; }
-      .container { padding: 0 16px; }
-      .nav-links { width: 100%; overflow-x: auto; flex-wrap: nowrap; padding-bottom: 4px; }
-      .nav-link { white-space: nowrap; font-size: 11px; padding: 8px 11px; }
-      .inspector, .script-box { padding: 18px; }
-      .ig-highlights { gap: 6px; padding: 10px 12px 16px; }
-      .ig-hl-thumb { width: 54px; height: 54px; }
-      .ig-hl-title { font-size: 11px; }
-      .ig-stats-row { gap: 12px; }
-      .ig-avatar { width: 60px; height: 60px; font-size: 22px; }
-      .btn-group { width: 100%; display: grid; grid-template-columns: 1fr 1fr; }
-      .btn-group button { padding: 10px 10px; font-size: 11px; }
-      code { word-break: break-word; }
-    }
-  </style>
+@media (max-width:1180px){.tabs button{padding:11px 11px;font-size:16px}}
+@media (max-width:1000px){
+ #perfil,.p-fondo{grid-template-columns:minmax(0,1fr);justify-items:center}#perfil>*{justify-self:stretch}.p-txt{justify-self:start;padding-bottom:32px}
+ .tel{height:760px}
+ .grupo{grid-template-columns:1fr;gap:18px}.grupo .info{display:grid;grid-template-columns:72px 1fr;gap:0 16px;align-items:center}.grupo .info img{width:72px;margin:0;grid-row:span 2}
+ .msj,.sig{grid-template-columns:1fr}
+}
+@media (max-width:820px){
+ body{font-size:17px}
+ .top{height:auto;padding:12px 0 0;display:block}
+ .marca{padding:0 18px}
+ .tabs{overflow-x:auto;padding:10px 14px;scrollbar-width:none}
+ .tabs::-webkit-scrollbar{display:none}
+ .tabs button{padding:11px 14px}
+ .tres{grid-template-columns:1fr;gap:44px}
+ .reel .v{max-height:none;width:100%}
+ .tira{display:flex;overflow-x:auto;margin:0 -18px;padding:4px 18px 28px;scroll-snap-type:x mandatory;scrollbar-width:none}
+ .tira button{width:58vw;flex:none;scroll-snap-align:center}
+ .switch{align-self:stretch}
+ .st{height:auto;width:100vw;max-height:100dvh;border-radius:0}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.barras i.va::after{width:100%}}
+</style>
 </head>
-<body>
-
-  <header class="topbar">
-    <div class="container topbar-inner">
-      <div class="brand">
-        <span class="brand-title">Henris Gallery</span>
-        <span class="brand-sub">Boceto Integral Instagram &amp; Meta Ads</span>
-      </div>
-      <nav class="nav-links" aria-label="Secciones de la propuesta">
-        <a class="nav-link" href="#perfil">01. Perfil &amp; Grilla</a>
-        <a class="nav-link" href="#reels">02. Reels 9:16</a>
-        <a class="nav-link" href="#stories">03. Destacadas</a>
-        <a class="nav-link" href="#ads">04. Ads &amp; WhatsApp</a>
-        <a class="nav-link nav-cta" href="./Henris-Gallery.html" target="_blank" rel="noopener">Ver Web + Simulador →</a>
-      </nav>
+<body class="nuevo">
+<header class="top">
+  <span class="marca">Henris en Instagram</span>
+  <div class="tabs" role="tablist" aria-label="Partes de la propuesta"></div>
+</header>
+<main>
+<section class="vista" id="perfil">
+  <div class="p-txt">
+    <h1 id="p-h"></h1>
+    <div class="switch" role="group" aria-label="Comparar perfil">
+      <button type="button" data-modo="hoy">Hoy</button>
+      <button type="button" data-modo="nuevo">Propuesta</button>
     </div>
-  </header>
-
-  <main>
-    <!-- HERO -->
-    <section class="hero">
-      <div class="container">
-        <span class="kicker">PRESENTACIÓN EJECUTIVA PARA MATI · @HENRISGALLERY</span>
-        <h1>De catálogo de láminas a <em>galería de oficio y escala real</em>.</h1>
-        <p class="hero-lead">
-          Henris ya tiene lo más difícil de construir: <strong>44,8 mil seguidores reales</strong> y galería física en <strong>Juncal 774 (Retiro)</strong>. Este boceto muestra exactamente cómo reordenamos vidriera, grilla, reels y anuncios conectando cada consulta con el nuevo <strong>Simulador de Pared en vivo</strong> y WhatsApp.
-        </p>
-
-        <div class="kpi-grid">
-          <div class="kpi-cell">
-            <div class="kpi-label">01 · Diagnóstico actual</div>
-            <div class="kpi-title">Fugas en los primeros 3 segundos</div>
-            <div class="kpi-desc">Bio sin mención a enmarcado a medida ni envíos, 7 destacadas cortadas, post fijado de 2021 y fotos sobre fondo blanco que bajan el ticket percibido.</div>
-          </div>
-          <div class="kpi-cell">
-            <div class="kpi-label">02 · Cambio visual</div>
-            <div class="kpi-title">Escala en ambiente + Macro 3 cm</div>
-            <div class="kpi-desc">Paleta mineral cálida, obras montadas en proporción 60%–75% sobre muebles reales y detalle de varilla maciza (Petiribí, Roble y Negro Mate).</div>
-          </div>
-          <div class="kpi-cell">
-            <div class="kpi-label">03 · Motor comercial</div>
-            <div class="kpi-title">Palabras clave → Vista previa</div>
-            <div class="kpi-desc">Cada post y reel dispara <code>PARED</code>, <code>MARCO</code> o <code>MEDIDAS</code> para cerrar por WhatsApp con 2 opciones simuladas a escala antes de cortar madera.</div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- 01. PERFIL Y GRILLA INTERACTIVA -->
-    <section class="section" id="perfil">
-      <div class="container">
-        <div class="section-head">
-          <div>
-            <span class="kicker">01 · ARQUITECTURA DE PERFIL Y PRIMERAS 2 FILAS</span>
-            <h2>Simulación en vivo de <code>@henrisgallery</code></h2>
-            <p>Tocá cualquier publicación de la grilla para inspeccionar la fotografía en alta, el hook, el caption redactado y la respuesta automática de DM. Tocá las destacadas para abrir sus slides.</p>
-          </div>
-          <div style="display:flex;gap:10px;flex-wrap:wrap;">
-            <div class="btn-group" role="group" aria-label="Cambiar estado del perfil">
-              <button type="button" id="btnViewAfter" aria-pressed="true">Propuesta Nueva</button>
-              <button type="button" id="btnViewBefore" aria-pressed="false">Diagnóstico Hoy</button>
-            </div>
-            <button type="button" class="btn" id="btnCopyBio">Copiar Bio Nueva</button>
-          </div>
-        </div>
-
-        <div class="profile-workspace">
-          <!-- Mockup de Perfil IG (0px radius, paleta algodón) -->
-          <div class="ig-device" aria-label="Vista previa del perfil de Instagram">
-            <div class="ig-topbar">
-              <span class="ig-handle">@henrisgallery</span>
-              <span class="ig-tag" id="deviceModeTag">PROPUESTA APROBABLE</span>
-            </div>
-
-            <div class="ig-header" id="profileAfterHeader">
-              <div class="ig-stats-row">
-                <div class="ig-avatar">HG</div>
-                <div class="ig-counts">
-                  <div><span class="ig-count-num">340+</span><span class="ig-count-lbl">publicaciones</span></div>
-                  <div><span class="ig-count-num">44,8 mil</span><span class="ig-count-lbl">seguidores</span></div>
-                  <div><span class="ig-count-num">Juncal</span><span class="ig-count-lbl">774 · Retiro</span></div>
-                </div>
-              </div>
-              <div class="ig-bio-name">Henris Gallery</div>
-              <div class="ig-bio-cat">Galería de arte · Enmarcado a medida</div>
-              <div class="ig-bio-lines" id="bioText">Fotografía Fine Art y enmarcado a medida.
-Madera maciza · Papel algodón · Asesoramiento por pared.
-Galería en Retiro (Juncal 774) · Envíos a todo el país.
-↓ Catálogo y simulador en tu pared</div>
-              <a class="ig-bio-link" href="./Henris-Gallery.html" target="_blank" rel="noopener">henrisgallery.com</a>
-            </div>
-
-            <!-- 4 Destacadas Limpias -->
-            <div class="ig-highlights" id="profileAfterHighlights">
-              <button type="button" class="ig-hl-btn" data-open-deck="pared" aria-label="Abrir historia destacada En tu pared">
-                <div class="ig-hl-thumb"><img src="./propuesta-ig/destacadas/01-en-tu-pared.jpg" alt="Portada En tu pared" /></div>
-                <span class="ig-hl-title">En tu pared</span>
-              </button>
-              <button type="button" class="ig-hl-btn" data-open-deck="pedir" data-start-index="1" aria-label="Abrir historia destacada Acabados">
-                <div class="ig-hl-thumb"><img src="./propuesta-ig/destacadas/02-acabados.jpg" alt="Portada Acabados" /></div>
-                <span class="ig-hl-title">Acabados</span>
-              </button>
-              <button type="button" class="ig-hl-btn" data-open-deck="pedir" data-start-index="3" aria-label="Abrir historia destacada La galería">
-                <div class="ig-hl-thumb"><img src="./propuesta-ig/destacadas/03-la-galeria.jpg" alt="Portada La galería" /></div>
-                <span class="ig-hl-title">La galería</span>
-              </button>
-              <button type="button" class="ig-hl-btn" data-open-deck="pedir" data-start-index="0" aria-label="Abrir historia destacada Cómo pedir">
-                <div class="ig-hl-thumb"><img src="./propuesta-ig/destacadas/04-como-pedir.jpg" alt="Portada Cómo pedir" /></div>
-                <span class="ig-hl-title">Cómo pedir</span>
-              </button>
-            </div>
-
-            <!-- Grilla 3x2 (4:5) -->
-            <div class="ig-grid" id="igGrid" role="listbox" aria-label="Grilla de 6 publicaciones propuestas"></div>
-
-            <!-- Vista Diagnóstico Actual (oculta por defecto) -->
-            <div class="before-warning" id="profileBeforePanel">
-              <div class="before-item">
-                <strong>✕ Bio redundante e incompleta</strong>
-                Repite «Juncal 774» dos veces, no menciona enmarcado de oficio a medida, omite envíos nacionales y no tiene llamado a la acción hacia la web.
-              </div>
-              <div class="before-item">
-                <strong>✕ 7 Destacadas cortadas y duplicadas</strong>
-                Burbujas como «Cliente feli II», «Clientes feli.» y «Metodos de ...» generan ruido visual. Se reemplazan por 4 portadas limpias en paleta mineral.
-              </div>
-              <div class="before-item">
-                <strong>✕ Fijados de Diciembre 2021</strong>
-                Tener fijado un post de 2021 («Ponele onda a tu casa») hace parecer inactiva la galería. Acción día 1: desfijar y subir la nueva Fila 1.
-              </div>
-              <div class="before-item">
-                <strong>✕ Lámina plana sobre fondo blanco</strong>
-                El recorte digital blanco con sombra paralela compite con tiendas genéricas de pósters. Mostrar caja de 3 cm y escala sobre sillón duplica el valor percibido.
-              </div>
-            </div>
-          </div>
-
-          <!-- Inspector del Post Seleccionado -->
-          <div class="inspector" id="postInspector">
-            <div class="inspector-media">
-              <img id="inspImg" src="./propuesta-ig/grilla/01-fijado1-mesa-juncal.jpg" alt="Vista ampliada de publicación seleccionada" />
-            </div>
-            <div class="inspector-body">
-              <div class="meta-pills">
-                <span class="pill pill-dark" id="inspBadge">FIJADO 01 · IZQUIERDA</span>
-                <span class="pill" id="inspLane">CARRIL: PRUEBA Y ASESORAMIENTO</span>
-                <span class="pill" id="inspKeyword">DM: PARED</span>
-              </div>
-              <h3 class="inspector-title" id="inspTitle">Mesa de asesoramiento en Juncal 774</h3>
-              <div class="hook-box" id="inspHook"></div>
-              <div>
-                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
-                  <span class="mono" style="font-size:11.5px;letter-spacing:0.1em;color:var(--ink-secondary);text-transform:uppercase;">CAPTION LISTO PARA PUBLICAR</span>
-                  <button type="button" class="btn" id="btnCopyCaption" style="min-height:36px;padding:6px 12px;font-size:11px;">Copiar Caption</button>
-                </div>
-                <div class="caption-box" id="inspCaption"></div>
-              </div>
-              <div class="dm-preview">
-                <div class="dm-preview-lbl" id="inspDmLabel">RESPUESTA AUTOMÁTICA EN DM AL COMENTAR «PARED»</div>
-                <div id="inspDmText" style="font-size:14px;color:var(--ink-primary);"></div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- 02. REELS 9:16 -->
-    <section class="section" id="reels">
-      <div class="container">
-        <div class="section-head">
-          <div>
-            <span class="kicker">02 · VIDEO VERTICAL 9:16 CON DISEÑO SONORO (-14 LUFS)</span>
-            <h2>Reels listos para orgánico y pauta</h2>
-            <p>Tipografía editorial dentro de la zona segura de Instagram (sin pisar botones laterales ni descripción inferior), ritmo sincronizado a música y llamado directo al Simulador y Juncal 774.</p>
-          </div>
-        </div>
-
-        <div class="reels-grid">
-          <!-- Reel 1 -->
-          <article class="reel-card">
-            <div class="reel-video-wrap">
-              <video controls playsinline preload="metadata" poster="./propuesta-ig/reels/reel-01-simulador-escala.jpg">
-                <source src="./propuesta-ig/reels/reel-01-simulador-escala.mp4" type="video/mp4" />
-              </video>
-            </div>
-            <div class="reel-info">
-              <div class="meta-pills">
-                <span class="pill pill-dark">REEL 01 · 13,6 S</span>
-                <span class="pill">ORGÁNICO + META ADS</span>
-              </div>
-              <h3>El error #1 de escala (Simulador en tu pared)</h3>
-              <p>Muestra sobre una pared vacía por qué un 50×70 solo se pierde (32%), aplica la regla del 60%–75% con un díptico 70×100, prueba las 3 maderas en vivo y corta en el golpe musical al living real terminado.</p>
-              <button type="button" class="btn" data-copy="Elegir un cuadro a ojo casi siempre termina igual: comprando más chico de lo que pide la pared.&#10;&#10;La regla de galería es simple: la obra (o díptico) tiene que cubrir entre el 60% y el 75% del ancho del mueble de abajo.&#10;&#10;Antes de cortar una sola madera en el taller, lo probamos a escala real sobre una foto de tu ambiente con Petiribí, Roble o Negro Mate.&#10;&#10;Comentá PARED y te mandamos el link para enviarnos tu foto hoy (o probalo en vivo en henrisgallery.com).">Copiar Caption Reel 01</button>
-            </div>
-          </article>
-
-          <!-- Reel 2 -->
-          <article class="reel-card">
-            <div class="reel-video-wrap">
-              <video controls playsinline preload="metadata" poster="./propuesta-ig/reels/reel-02-oficio-galeria.jpg">
-                <source src="./propuesta-ig/reels/reel-02-oficio-galeria.mp4" type="video/mp4" />
-              </video>
-            </div>
-            <div class="reel-info">
-              <div class="meta-pills">
-                <span class="pill pill-dark">REEL 02 · 12,0 S</span>
-                <span class="pill">JUSTIFICACIÓN DE TICKET</span>
-              </div>
-              <h3>La diferencia está en estos 3 cm (Oficio y Gran Formato)</h3>
-              <p>Recorre encastre macizo a 45°, papel 100% algodón 310 g sin brillo plástico, contención en caja negro mate y gran formato horizontal en living con barrido de luz natural de tarde.</p>
-              <button type="button" class="btn" data-copy="La diferencia entre una lámina genérica y una obra de galería está en estos 3 cm:&#10;&#10;· Varilla caja en madera maciza estacionada (Roble, Petiribí o Negro Mate).&#10;· Papel 100% algodón de 310 g libre de ácido.&#10;· Passepartout biselado y vidrio antireflejo museo opcional.&#10;&#10;Elegí una pieza de nuestro catálogo o traé tu propia obra a enmarcar a Juncal 774 (Retiro). Comentá MARCO o MEDIDAS y te pasamos valores actualizados por DM.">Copiar Caption Reel 02</button>
-            </div>
-          </article>
-
-          <!-- Reel 3 (Ali II existente integrado) -->
-          <article class="reel-card">
-            <div class="reel-video-wrap">
-              <video controls playsinline preload="metadata" poster="./propuesta-ig/reels/reel-03-ali-poster.jpg">
-                <source src="./reel_henris_editorial_v8_con_musica.mp4" type="video/mp4" />
-              </video>
-            </div>
-            <div class="reel-info">
-              <div class="meta-pills">
-                <span class="pill">REEL 03 · 8,6 S (CATÁLOGO)</span>
-                <span class="pill">OBRA ICÓNICA</span>
-              </div>
-              <h3>Ali II · Flip Schulke (Inmersión y detalle de museo)</h3>
-              <p>Ejemplo de cómo presentar fotografías de autor del catálogo actual de Henris en formato loop hipnótico: inmersión en la obra → escala en ambiente real → ficha curatorial limpia.</p>
-              <button type="button" class="btn" data-copy="Hay fotografías que no necesitan explicación, pero sí el marco y la escala a su altura.&#10;&#10;Ali II (Flip Schulke, 1961) impresa en calidad Fine Art sobre papel algodón, disponible desde 30×45 hasta 125×185 cm enmarcada a medida en nuestro taller.&#10;&#10;Comentá MEDIDAS para recibir formatos y valores por DM, o pasá a verla en Juncal 774, Retiro.">Copiar Caption Reel 03</button>
-            </div>
-          </article>
-        </div>
-      </div>
-    </section>
-
-    <!-- 03. HISTORIAS DESTACADAS 9:16 -->
-    <section class="section" id="stories">
-      <div class="container">
-        <div class="section-head">
-          <div>
-            <span class="kicker">03 · HISTORIAS DESTACADAS PERMANENTES (1080×1920 PX)</span>
-            <h2>Secuencias listas para dejar fijadas en el perfil</h2>
-            <p>Hacé clic en cualquier slide para abrirlo a tamaño completo. Resuelven las dudas clave (escala, maderas, plazos y envíos al interior) las 24 horas sin depender de historias diarias.</p>
-          </div>
-        </div>
-
-        <div class="story-deck">
-          <div class="story-deck-header">
-            <h3>Destacada 01 · «En tu pared» (Prueba y transformación real)</h3>
-            <span class="pill">4 SLIDES · 1080×1920</span>
-          </div>
-          <div class="stories-row">
-            <button type="button" class="story-thumb-btn" data-open-deck="pared" data-start-index="0">
-              <img src="./propuesta-ig/stories/pared-01-tu-foto.jpg" alt="Slide 1 En tu pared" />
-              <span class="story-thumb-cap">01 · Foto de tu pared vacía</span>
-            </button>
-            <button type="button" class="story-thumb-btn" data-open-deck="pared" data-start-index="1">
-              <img src="./propuesta-ig/stories/pared-02-fotomontaje-escala.jpg" alt="Slide 2 Simulación a escala" />
-              <span class="story-thumb-cap">02 · Fotomontaje calibrado</span>
-            </button>
-            <button type="button" class="story-thumb-btn" data-open-deck="pared" data-start-index="2">
-              <img src="./propuesta-ig/stories/pared-03-resultado-real.jpg" alt="Slide 3 Obra instalada" />
-              <span class="story-thumb-cap">03 · Obra colgada en 7–10 días</span>
-            </button>
-            <button type="button" class="story-thumb-btn" data-open-deck="pared" data-start-index="3">
-              <img src="./propuesta-ig/stories/pared-04-cta-dm.jpg" alt="Slide 4 CTA Palabra PARED" />
-              <span class="story-thumb-cap">04 · CTA directo palabra PARED</span>
-            </button>
-          </div>
-        </div>
-
-        <div class="story-deck">
-          <div class="story-deck-header">
-            <h3>Destacada 04 · «Cómo pedir» (Regla del 60%–75%, acabados y envíos)</h3>
-            <span class="pill">4 SLIDES · 1080×1920</span>
-          </div>
-          <div class="stories-row">
-            <button type="button" class="story-thumb-btn" data-open-deck="pedir" data-start-index="0">
-              <img src="./propuesta-ig/stories/pedir-01-regla-proporcion.jpg" alt="Slide 1 Regla 60 al 75 por ciento" />
-              <span class="story-thumb-cap">01 · Regla 60%–75% del sillón</span>
-            </button>
-            <button type="button" class="story-thumb-btn" data-open-deck="pedir" data-start-index="1">
-              <img src="./propuesta-ig/stories/pedir-02-acabados-oficio.jpg" alt="Slide 2 Tres maderas y papel algodón" />
-              <span class="story-thumb-cap">02 · Maderas y Papel 310 g</span>
-            </button>
-            <button type="button" class="story-thumb-btn" data-open-deck="pedir" data-start-index="2">
-              <img src="./propuesta-ig/stories/pedir-03-proceso-3-pasos.jpg" alt="Slide 3 Proceso en 3 pasos" />
-              <span class="story-thumb-cap">03 · Proceso en 3 pasos</span>
-            </button>
-            <button type="button" class="story-thumb-btn" data-open-deck="pedir" data-start-index="3">
-              <img src="./propuesta-ig/stories/pedir-04-contacto-galeria.jpg" alt="Slide 4 Contacto y Juncal 774" />
-              <span class="story-thumb-cap">04 · DM + Juncal 774</span>
-            </button>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- 04. META ADS Y GUIONES DE CIERRE WHATSAPP -->
-    <section class="section" id="ads">
-      <div class="container">
-        <div class="section-head">
-          <div>
-            <span class="kicker">04 · PAUTA EN META ADS + CIERRE DE TICKET ALTO EN WHATSAPP</span>
-            <h2>3 anuncios listos para activar hacia WhatsApp</h2>
-            <p>Objetivo: Mensajes a WhatsApp (<code>+54 9 11 7890-1017</code>). Segmentación: CABA + GBA Norte (Recoleta, Palermo, Belgrano, Núñez, Vicente López, San Isidro, Nordelta) + plazas clave del país, 28–58 años, Arquitectura / Interiorismo / Arte.</p>
-          </div>
-        </div>
-
-        <div class="ads-grid">
-          <!-- Ad 1 -->
-          <article class="ad-card">
-            <div class="ad-header">
-              <span class="mono" style="font-size:12px;">ANUNCIO 01 · ESCALA EN LIVING</span>
-              <span class="pill">PUBLICIDAD</span>
-            </div>
-            <div class="ad-copy" id="adCopy1">El error más común al elegir un cuadro para el living es comprar más chico de lo que pide la pared. En Henris Gallery hacemos fotografía Fine Art en papel 100% algodón y enmarcado tipo caja en madera maciza a medida. Mandanos una foto de tu pared por WhatsApp y te devolvemos la vista previa a escala real antes de decidir. Envíos con embalaje rígido a todo el país o retiro en nuestra galería de Retiro (Juncal 774).</div>
-            <div class="ad-media">
-              <img src="./propuesta-ig/grilla/02-fijado2-muelle-living.jpg" alt="Creativo Anuncio 1 Muelle al amanecer" />
-            </div>
-            <div class="ad-cta-bar">
-              <div>
-                <div class="ad-cta-sub">WHATSAPP · HENRISGALLERY.COM</div>
-                <div class="ad-cta-title">Probá la obra en tu pared antes de elegir</div>
-              </div>
-              <button type="button" class="btn btn-primary" data-copy-el="adCopy1" style="font-size:11px;padding:8px 12px;">Copiar Copy</button>
-            </div>
-          </article>
-
-          <!-- Ad 2 -->
-          <article class="ad-card">
-            <div class="ad-header">
-              <span class="mono" style="font-size:12px;">ANUNCIO 02 · OFICIO Y CALIDAD</span>
-              <span class="pill">PUBLICIDAD</span>
-            </div>
-            <div class="ad-copy" id="adCopy2">Cuando una fotografía tiene esta fuerza, el marco no compite: la contiene. Trabajamos varilla caja en negro mate, petiribí o roble natural con passepartout de algodón biselado y vidrio antireflejo museo. Escribinos por WhatsApp para recibir el catálogo con medidas y valores actualizados, o vení a ver las terminaciones en vivo en Juncal 774, CABA.</div>
-            <div class="ad-media">
-              <img src="./propuesta-ig/grilla/03-fijado3-canoa-negro-mate.jpg" alt="Creativo Anuncio 2 Canoa marco negro" />
-            </div>
-            <div class="ad-cta-bar">
-              <div>
-                <div class="ad-cta-sub">WHATSAPP · JUNCAL 774</div>
-                <div class="ad-cta-title">Fotografía Fine Art y enmarcado de oficio</div>
-              </div>
-              <button type="button" class="btn btn-primary" data-copy-el="adCopy2" style="font-size:11px;padding:8px 12px;">Copiar Copy</button>
-            </div>
-          </article>
-
-          <!-- Ad 3 -->
-          <article class="ad-card">
-            <div class="ad-header">
-              <span class="mono" style="font-size:12px;">ANUNCIO 03 · SERVICIO A MEDIDA</span>
-              <span class="pill">PUBLICIDAD</span>
-            </div>
-            <div class="ad-copy" id="adCopy3">¿Tenés una pared vacía y dudás entre 70×100 o 100×140? No compres a ojo. 1. Nos mandás una foto de frente de tu ambiente por WhatsApp. 2. Nos pasás el ancho aproximado del sillón o pared. 3. Te enviamos propuestas de obras y marcos simuladas a escala real. Galería en Juncal 774 (Retiro) · Envíos asegurados a todo el país.</div>
-            <div class="ad-media">
-              <img src="./propuesta-ig/grilla/01-fijado1-mesa-juncal.jpg" alt="Creativo Anuncio 3 Mesa de asesoramiento" />
-            </div>
-            <div class="ad-cta-bar">
-              <div>
-                <div class="ad-cta-sub">WHATSAPP · ASESORAMIENTO</div>
-                <div class="ad-cta-title">Asesoramiento a escala por WhatsApp</div>
-              </div>
-              <button type="button" class="btn btn-primary" data-copy-el="adCopy3" style="font-size:11px;padding:8px 12px;">Copiar Copy</button>
-            </div>
-          </article>
-        </div>
-
-        <!-- Guiones WhatsApp -->
-        <div class="scripts-grid">
-          <div class="script-box">
-            <h3>Guion de WhatsApp para cerrar ticket alto</h3>
-            <div class="step-item">
-              <span class="mono-lbl">PASO 1 · VALIDACIÓN CURATORIAL</span>
-              «Muy linda luz tiene ese living. Por el ancho del sillón, una pieza chica se te va a perder en la pared; te armé la simulación en proporción real para que lo veas.»
-            </div>
-            <div class="step-item">
-              <span class="mono-lbl">PASO 2 · ANCLAJE CON 2 OPCIONES (EXPORTADAS DEL SIMULADOR)</span>
-              Enviar siempre <strong>Opción A (Protagonista / Gran formato o díptico 70×100 con Vidrio Museo)</strong> y <strong>Opción B (Equilibrada)</strong>. El cliente elige entre dos propuestas de Henris en lugar de comparar precio afuera.
-            </div>
-            <div class="step-item">
-              <span class="mono-lbl">PASO 3 · CIERRE LIMPIO</span>
-              «Cualquiera de las dos las tenemos listas en 7 a 10 días hábiles de taller. ¿Cuál te convence más para tu espacio así te paso el link de seña/pago?»
-            </div>
-          </div>
-
-          <div class="script-box">
-            <h3>Respuestas listas a las 3 objeciones clásicas</h3>
-            <div class="step-item">
-              <span class="mono-lbl">«VI LÁMINAS MÁS BARATAS EN OTRO LADO»</span>
-              «Totalmente: las tiendas de láminas imprimen en papel ilustración con brillo y marcos de MDF foliado. Nosotros imprimimos Fine Art en papel 100% algodón de 310 g con tintas pigmentadas de archivo y armamos caja de 3 cm en madera maciza estacionada a 45°.»
-            </div>
-            <div class="step-item">
-              <span class="mono-lbl">«TENGO MIEDO DE ERRARLE AL TAMAÑO»</span>
-              «Por eso no cortamos una sola madera a ojo: con el ancho de tu sillón el simulador calcula la escala matemática exacta al centímetro antes de confirmar.»
-            </div>
-            <div class="step-item">
-              <span class="mono-lbl">«SOY DEL INTERIOR, ¿LLEGA SANO?»</span>
-              «Despachamos a todo el país en embalaje rígido reforzado a medida con esquineros, protección frontal y seguro de traslado 100% cubierto por nosotros.»
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-  </main>
-
-  <div class="container">
-    <footer>
-      <span>HENRIS GALLERY · JUNCAL 774, RETIRO, BUENOS AIRES</span>
-      <span>BOCETO INTEGRAL DE INSTAGRAM + SIMULADOR WEB · 2026</span>
-    </footer>
+    <ul class="puntos" id="p-puntos"></ul>
   </div>
+  <div class="p-fondo"><div style="width:min(392px,100%)">
+    <div class="tel" id="tel"></div>
+    <p class="pista">Tocá una foto o una historia para verla entera</p>
+  </div></div>
+</section>
 
-  <!-- Modal visor de Historias 9:16 -->
-  <dialog class="story-modal" id="storyModal" aria-label="Visor de Historias Destacadas">
-    <div class="modal-bar">
-      <span class="mono" id="modalTitle" style="font-size:12px;letter-spacing:0.1em;text-transform:uppercase;">DESTACADA</span>
-      <button type="button" class="btn" id="btnCloseModal" style="min-height:34px;padding:4px 12px;">Cerrar ✕</button>
+<section class="vista" id="historias" hidden>
+  <div class="cab"><h2>Cuatro historias que responden lo que todos preguntan</h2><p>Quedan fijas en el perfil. Tocá cualquiera para verla como en el celular.</p></div>
+  <div class="grupos" id="grupos"></div>
+</section>
+
+<section class="vista" id="reels" hidden>
+  <div class="cab"><h2>Tres reels listos para subir</h2><p>Ya tienen música y el texto va en un botón.</p></div>
+  <div class="tres" id="l-reels"></div>
+</section>
+
+<section class="vista" id="anuncios" hidden>
+  <div class="cab"><h2>Tres anuncios que terminan en WhatsApp</h2><p>Para CABA, zona norte y ciudades grandes del país, de 28 a 58 años.</p></div>
+  <div class="tres" id="l-ads"></div>
+</section>
+
+<section class="vista" id="mensajes" hidden>
+  <div class="cab"><h2>Qué contestar para que la charla termine en venta</h2><p>Elegí el caso, copiá la respuesta y pegala.</p></div>
+  <div class="msj">
+    <div class="lista" id="l-msj"></div>
+    <div>
+      <div class="chat"><div class="chat-cab"><span class="avatar" data-logo></span>Henris Gallery</div><div class="burb" id="burb" aria-live="polite"></div></div>
+      <button class="btn" type="button" id="cp-msj">Copiar respuesta</button>
     </div>
-    <div class="modal-img-wrap">
-      <img id="modalImg" src="./propuesta-ig/stories/pared-01-tu-foto.jpg" alt="Slide de historia destacada" />
+  </div>
+</section>
+
+<section class="vista" id="siguiente" hidden>
+  <div class="sig">
+    <div><h2 style="margin-bottom:28px">Qué hacemos primero</h2>
+      <ol class="pasos">
+        <li><div><h3>Sacar los fijados de 2021 y 2022</h3><p>Es lo primero que ve alguien que entra.</p></div></li>
+        <li><div><h3>Cambiar la bio y las destacadas</h3><p>De siete burbujas a cuatro.</p></div></li>
+        <li><div><h3>Subir y fijar las tres fotos nuevas</h3><p>La mesa, el muelle y la canoa.</p></div></li>
+        <li><div><h3>Publicar cada 48 horas</h3><p>Tres fotos más y tres reels ya están hechos.</p></div></li>
+        <li><div><h3>Prender los anuncios</h3><p>Cuando las respuestas de WhatsApp estén cargadas.</p></div></li>
+      </ol>
     </div>
-    <div class="modal-nav">
-      <button type="button" class="btn" id="btnPrevSlide" style="min-height:38px;">← Anterior</button>
-      <span class="mono" id="modalCounter" style="font-size:12px;align-self:center;">01 / 04</span>
-      <button type="button" class="btn btn-primary" id="btnNextSlide" style="min-height:38px;">Siguiente →</button>
-    </div>
-  </dialog>
+    <aside class="conf"><h3>Mati, esto lo confirmás vos</h3>
+      <ul>
+        <li><b>Medidas</b><p>Usamos las de la tienda: de 30×45 a 110×170 cm.</p></li>
+        <li><b>Plazos</b><p>La tienda dice 3 a 4 días con stock y unos 20 días hábiles sin stock.</p></li>
+        <li><b>Maderas y papel</b><p>Los textos nombran petiribí, roble, negro mate y papel de algodón de 310 g.</p></li>
+        <li><b>Prueba en la pared sin cargo</b><p>Alguien tiene que contestar esas fotos en el día.</p></li>
+        <li><b>Presupuesto de anuncios</b><p>Cuánto por día y desde cuándo.</p></li>
+      </ul>
+    </aside>
+  </div>
+</section>
+</main>
 
-  <div class="toast" id="toast" role="status" aria-live="polite">Copiado al portapapeles</div>
+<dialog id="ficha" aria-labelledby="f-t"><button class="x" type="button" aria-label="Cerrar" data-cerrar><svg viewBox="0 0 20 20"><path d="M3 3l14 14M17 3L3 17"/></svg></button><div class="f-in" id="f-in"></div></dialog>
+<dialog id="story" aria-label="Historia"><div class="st"><div class="barras"></div><img alt=""><button class="zona" type="button" aria-label="Anterior"></button><button class="zona der" type="button" aria-label="Siguiente"></button><button class="x" type="button" aria-label="Cerrar" data-cerrar><svg viewBox="0 0 20 20"><path d="M3 3l14 14M17 3L3 17"/></svg></button></div></dialog>
+<div class="sr" role="status" id="aviso"></div>
 
-  <script>
-    const DM_RESPONSES = {
-      PARED: '¡Hola! Qué bueno que nos escribas. Para armarte la vista previa en escala real sin cargo, pasame por acá (o directo a nuestro WhatsApp: wa.me/5491178901017) una foto de frente de tu pared con luz de día y decime aprox cuánto mide el sillón o el mueble de abajo. En el día te devolvemos 2 propuestas con medidas exactas.',
-      MARCO: '¡Hola! Te paso la data corta de taller: trabajamos en Petiribí natural, Roble, Kiri y varilla Negro Mate (caja de 3 cm), con vidrio común o antireflejo museo. ¿Ya tenés las medidas de tu obra (ancho × alto en cm) así te cotizo al toque?',
-      MEDIDAS: '¡Hola! Te comparto nuestras medidas estándar de galería (50×70, 60×90, 70×100 y 100×140 cm) y el simulador con tabla de valores actualizada acá: henrisgallery.com. Si dudás entre dos tamaños, mandanos foto de tu pared y lo vemos juntos.'
-    };
+<script>
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+const G='propuesta-ig/grilla/',V='propuesta-ig/v2/',R='propuesta-ig/reels/';
+const LOGO='https://henrisgallery.com/wp-content/uploads/2022/05/henris-gallery-web.png';
+const logo=`<img src="${LOGO}" alt="Henris Gallery" onerror="this.outerHTML='<b>Henris</b>'">`;
 
-    const POSTS = [
-      {
-        id: 'fijado-1',
-        pin: 'FIJADO 01',
-        badge: 'FIJADO 01 · IZQUIERDA',
-        lane: 'CARRIL 03 · ASESORAMIENTO & GALERÍA',
-        keyword: 'PARED',
-        title: 'Mesa de asesoramiento en Juncal 774',
-        img: './propuesta-ig/grilla/01-fijado1-mesa-juncal.jpg',
-        hook: '«¿Dudás entre 70×100 o 100×140? Antes de elegir, probamos la obra en tu pared.»',
-        caption: `Elegir una obra a ojo casi siempre termina en el mismo error: comprar más chico de lo que pide el ambiente.
+const DM={
+PARED:`¡Hola! Qué bueno que nos escribas. Para mostrarte cómo queda, sin cargo, pasame por acá:
 
-En nuestra galería de Juncal 774 (Retiro) te ayudamos a definir la pieza, la medida exacta y el marco —petiribí, roble natural o negro mate— viendo materiales reales en persona. Y si estás lejos o preferís resolverlo desde tu casa, el proceso es igual de simple:
+1. Una foto de frente de tu pared, con luz de día.
+2. Cuánto mide de ancho el sillón o el mueble de abajo.
 
-1. Nos sacás una foto de frente de tu pared (con el sillón o mueble en plano).
+En el día te mandamos dos opciones con las medidas exactas.`,
+MARCO:`¡Hola! Trabajamos en petiribí, roble, kiri y negro mate, con vidrio.
+
+¿Me pasás el ancho y el alto de tu obra en centímetros? Así te cotizo ahora.`,
+MEDIDAS:`¡Hola! Estas son las medidas: 30×45, 40×50, 50×70, 60×90, 80×120, 100×150 y 110×170 cm. Podés llevar la lámina sola o con marco y vidrio.
+
+Los precios están en henrisgallery.com. Si dudás entre dos tamaños, mandame una foto de tu pared y lo vemos juntos.`};
+
+const POSTS=[
+{img:'01-fijado1-mesa-juncal.jpg',pin:1,k:'PARED',t:'La mesa de Juncal 774',alt:'Mesa con muestras de marcos y una foto en blanco y negro',c:`¿Dudás entre 60×90 y 80×120? Antes de elegir, probamos el cuadro en tu pared.
+
+Elegir a ojo casi siempre termina igual: comprando más chico de lo que pide el ambiente.
+
+En Juncal 774 (Retiro) te ayudamos a definir la foto, la medida y el marco viendo los materiales en persona. Y si estás lejos:
+
+1. Sacás una foto de frente de tu pared.
 2. Nos pasás el ancho aproximado.
-3. Te devolvemos la simulación a escala con las obras y marcos que mejor funcionan en ese espacio.
+3. Te devolvemos cómo queda, a escala.
 
-Envíos con embalaje rígido a todo el país. Comentá PARED y te mandamos el link directo de WhatsApp para empezar hoy.`
-      },
-      {
-        id: 'fijado-2',
-        pin: 'FIJADO 02',
-        badge: 'FIJADO 02 · CENTRO',
-        lane: 'CARRIL 02 · ESCALA EN AMBIENTE (40%)',
-        keyword: 'PARED',
-        title: 'Muelle al amanecer — Gran formato en living',
-        img: './propuesta-ig/grilla/02-fijado2-muelle-living.jpg',
-        hook: '«Una foto horizontal grande ordena todo el living sin sumar un solo mueble.»',
-        caption: `Hay obras que cambian la temperatura entera de un ambiente.
+Enviamos a todo el país. Comentá PARED y te mandamos el link de WhatsApp.`},
+{img:'02-fijado2-muelle-living.jpg',pin:1,k:'PARED',t:'El muelle arriba del sillón',alt:'Foto de un muelle al amanecer sobre un sillón claro',c:`Una foto horizontal grande ordena todo el living sin sumar un solo mueble.
 
-Esta fotografía en edición Fine Art sobre papel de algodón, montada con passepartout amplio y marco caja en madera natural, está pensada para dominar una pared principal arriba del sillón sin competir con el resto del espacio.
+Esta va con passepartout amplio y marco caja de madera natural, pensada para la pared principal, arriba del sillón.
 
-La hacemos a medida en nuestro taller y podés ver terminaciones en vivo en Juncal 774, CABA (o te la enviamos con embalaje rígido a todo el país).
+Podés ver las terminaciones en Juncal 774, CABA, o te la enviamos a todo el país.
 
-¿Querés ver cómo queda en tu living antes de elegir medida? Comentá PARED y te contamos cómo mandarnos tu foto para devolverte la vista previa a escala.`
-      },
-      {
-        id: 'fijado-3',
-        pin: 'FIJADO 03',
-        badge: 'FIJADO 03 · DERECHA',
-        lane: 'CARRIL 01 · OFICIO EN GALERÍA (35%)',
-        keyword: 'MEDIDAS',
-        title: 'Canoa en agua turquesa — Caja Negro Mate',
-        img: './propuesta-ig/grilla/03-fijado3-canoa-negro-mate.jpg',
-        hook: '«Por qué una foto con color vibrante pide marco negro mate y passepartout amplio.»',
-        caption: `Cuando una fotografía tiene esta fuerza cromática, el marco no tiene que competir: tiene que contenerla.
+¿Querés ver cómo queda en tu living antes de elegir medida? Comentá PARED y te contamos cómo mandarnos tu foto.`},
+{img:'03-fijado3-canoa-negro-mate.jpg',pin:1,k:'MEDIDAS',t:'La canoa en marco negro',alt:'Foto aérea de una canoa en agua turquesa con marco negro',c:`Por qué una foto con tanto color pide marco negro y passepartout amplio.
 
-Un perfil caja en negro mate con passepartout blanco biselado genera aire visual alrededor de la obra, profundiza los turquesas y elimina el efecto "lámina pegada a la pared".
+El marco no tiene que competir con la foto: tiene que contenerla. El negro mate profundiza los turquesas y el blanco del passepartout le da aire.
 
-Disponible en distintos formatos con opción de vidrio antireflejo museo. Comentá MEDIDAS y te enviamos las opciones y valores actualizados por DM, o pasá a verla por nuestra galería en Juncal 774.`
-      },
-      {
-        id: 'fila2-1',
-        pin: '',
-        badge: 'FILA 2 · IZQUIERDA (PUBLICAR 3º)',
-        lane: 'CARRIL 01 · MACRO DE OFICIO (35%)',
-        keyword: 'MARCO',
-        title: 'Macro de encastre 45° en Roble Macizo (3 cm)',
-        img: './propuesta-ig/grilla/04-fila2-macro-encastre-roble.jpg',
-        hook: '«La diferencia entre una lámina y un cuadro está en estos 3 cm.»',
-        caption: `La diferencia entre una lámina y un cuadro está en estos 3 cm: roble macizo estacionado, encastre a 45° reforzado con espigas y passepartout de algodón libre de ácido que le da profundidad real a la obra.
+Comentá MEDIDAS y te mandamos opciones y precios, o vení a verla a Juncal 774.`},
+{img:'04-fila2-macro-encastre-roble.jpg',k:'MARCO',t:'La esquina del marco, de cerca',alt:'Detalle de la esquina de un marco de roble',c:`La diferencia entre una lámina y un cuadro está en estos 3 cm.
 
-¿Tenés una foto o pieza esperando pared? Comentá MARCO y te mandamos nuestra guía de maderas y valores, o pasá a ver las terminaciones por Juncal 774 (Retiro).`
-      },
-      {
-        id: 'fila2-2',
-        pin: '',
-        badge: 'FILA 2 · CENTRO (PUBLICAR 2º)',
-        lane: 'CARRIL 02 · ESCALA EN AMBIENTE (40%)',
-        keyword: 'PARED',
-        title: 'Díptico Serie Costa 01–02 sobre sillón de 3 cuerpos',
-        img: './propuesta-ig/grilla/05-fila2-diptico-costero-living.jpg',
-        hook: '«El error más común arriba de un sillón de 3 cuerpos es quedarse corto de tamaño.»',
-        caption: `El error más común arriba de un sillón de 3 cuerpos es quedarse corto de tamaño: un díptico vertical en formato 70×100 cm ordena todo el living sin recargarlo y funciona tanto en paredes cálidas como en hormigón o blanco puro.
+Roble macizo, esquina a 45° y passepartout que le da profundidad a la foto.
 
-Comentá PARED, mandanos una foto de frente de tu ambiente por WhatsApp y te devolvemos la vista previa a escala antes de decidir. Envíos con embalaje rígido a todo el país.`
-      },
-      {
-        id: 'fila2-3',
-        pin: '',
-        badge: 'FILA 2 · DERECHA (PUBLICAR 1º)',
-        lane: 'CARRIL 02 · RITMO DE GALERÍA',
-        keyword: 'MEDIDAS',
-        title: 'Gran formato vertical apoyado sobre piso de roble',
-        img: './propuesta-ig/grilla/06-fila2-vertical-piso-roble.jpg',
-        hook: '«No todas las obras piden clavo en la pared.»',
-        caption: `No todas las obras piden clavo en la pared: un gran formato vertical en papel de algodón 310 g apoyado sobre el piso o una consola baja genera un punto focal inmediato y deja respirar el ambiente.
+¿Tenés una foto o una lámina esperando pared? Comentá MARCO y te pasamos maderas y valores, o vení a verlas a Juncal 774 (Retiro).`},
+{img:'05-fila2-diptico-costero-living.jpg',k:'PARED',t:'Dos cuadros para un sillón grande',alt:'Dos fotos del mar en blanco y negro sobre un sillón',c:`El error más común arriba de un sillón de tres cuerpos es quedarse corto de tamaño.
 
-Disponible en edición Fine Art con vidrio antireflejo museo en nuestra galería de Juncal 774 y en henrisgallery.com. Comentá MEDIDAS y te enviamos las opciones y valores actualizados por DM.`
-      }
-    ];
+Dos verticales de 60×90 cm llenan la pared sin recargarla.
 
-    const STORY_DECKS = {
-      pared: {
-        title: 'DESTACADA · EN TU PARED',
-        slides: [
-          './propuesta-ig/stories/pared-01-tu-foto.jpg',
-          './propuesta-ig/stories/pared-02-fotomontaje-escala.jpg',
-          './propuesta-ig/stories/pared-03-resultado-real.jpg',
-          './propuesta-ig/stories/pared-04-cta-dm.jpg'
-        ]
-      },
-      pedir: {
-        title: 'DESTACADA · CÓMO PEDIR Y ACABADOS',
-        slides: [
-          './propuesta-ig/stories/pedir-01-regla-proporcion.jpg',
-          './propuesta-ig/stories/pedir-02-acabados-oficio.jpg',
-          './propuesta-ig/stories/pedir-03-proceso-3-pasos.jpg',
-          './propuesta-ig/stories/pedir-04-contacto-galeria.jpg'
-        ]
-      }
-    };
+Comentá PARED, mandanos una foto de tu ambiente por WhatsApp y te mostramos cómo queda antes de decidir. Enviamos a todo el país.`},
+{img:'06-fila2-vertical-piso-roble.jpg',k:'MEDIDAS',t:'Un cuadro grande apoyado en el piso',alt:'Cuadro vertical grande apoyado en el piso de madera',c:`No todos los cuadros piden un clavo.
 
-    const gridEl = document.getElementById('igGrid');
-    let activePostIndex = 0;
+Uno grande y vertical, apoyado en el piso o en una consola baja, arma un rincón al instante.
 
-    function selectPost(idx) {
-      activePostIndex = idx;
-      const p = POSTS[idx];
-      document.querySelectorAll('.ig-cell').forEach((btn, i) => {
-        btn.setAttribute('aria-selected', i === idx ? 'true' : 'false');
-      });
-      document.getElementById('inspImg').src = p.img;
-      document.getElementById('inspImg').alt = p.title;
-      document.getElementById('inspBadge').textContent = p.badge;
-      document.getElementById('inspLane').textContent = p.lane;
-      document.getElementById('inspKeyword').textContent = 'DM: ' + p.keyword;
-      document.getElementById('inspTitle').textContent = p.title;
-      document.getElementById('inspHook').textContent = p.hook;
-      document.getElementById('inspCaption').textContent = p.caption;
-      document.getElementById('inspDmLabel').textContent = `RESPUESTA AUTOMÁTICA EN DM AL COMENTAR «${p.keyword}»`;
-      document.getElementById('inspDmText').textContent = DM_RESPONSES[p.keyword];
-    }
+Vení a verlo a Juncal 774 o entrá a henrisgallery.com. Comentá MEDIDAS y te mandamos opciones y precios.`}];
 
-    POSTS.forEach((p, idx) => {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'ig-cell';
-      btn.setAttribute('role', 'option');
-      btn.setAttribute('aria-label', p.title);
-      btn.setAttribute('aria-selected', idx === 0 ? 'true' : 'false');
-      btn.innerHTML = `
-        <img src="${p.img}" alt="${p.title}" loading="lazy" />
-        ${p.pin ? `<span class="pin-badge">${p.pin}</span>` : ''}
-      `;
-      btn.addEventListener('click', () => selectPost(idx));
-      gridEl.appendChild(btn);
-    });
-    selectPost(0);
+const HIST=[
+{id:'pared',n:'En tu pared',p:'Muestra cómo funciona la prueba a escala.',s:4,cov:'01-en-tu-pared'},
+{id:'acabados',n:'Acabados',p:'Por qué vale lo que vale.',s:3,cov:'02-acabados'},
+{id:'galeria',n:'La galería',p:'Dónde queda y cuándo abre.',s:2,cov:'03-la-galeria'},
+{id:'pedir',n:'Cómo pedir',p:'Medida, pasos y precios.',s:3,cov:'04-como-pedir'}];
+const cover=h=>`${V}destacada-${h.cov}.jpg`,slide=(h,i)=>`${V}historia-${h.id}-0${i+1}.jpg`;
 
-    // Toggle Propuesta Nueva vs Diagnóstico Hoy
-    const btnAfter = document.getElementById('btnViewAfter');
-    const btnBefore = document.getElementById('btnViewBefore');
-    const afterHeader = document.getElementById('profileAfterHeader');
-    const afterHl = document.getElementById('profileAfterHighlights');
-    const beforePanel = document.getElementById('profileBeforePanel');
-    const modeTag = document.getElementById('deviceModeTag');
+const REELS=[
+{v:R+'reel-01-simulador-escala.mp4',p:R+'reel-01-simulador-escala.jpg',t:'El error de comprar chico',d:'Un cuadro solo se pierde; dos llenan la pared. Dura 14 segundos.',c:`Elegir un cuadro a ojo casi siempre termina igual: comprando más chico de lo que pide la pared.
 
-    function setProfileMode(mode) {
-      const isAfter = mode === 'after';
-      btnAfter.setAttribute('aria-pressed', isAfter ? 'true' : 'false');
-      btnBefore.setAttribute('aria-pressed', !isAfter ? 'true' : 'false');
-      afterHeader.style.display = isAfter ? 'block' : 'none';
-      afterHl.style.display = isAfter ? 'grid' : 'none';
-      gridEl.style.display = isAfter ? 'grid' : 'none';
-      beforePanel.style.display = isAfter ? 'none' : 'flex';
-      modeTag.textContent = isAfter ? 'PROPUESTA APROBABLE' : 'DIAGNÓSTICO ACTUAL';
-    }
-    btnAfter.addEventListener('click', () => setProfileMode('after'));
-    btnBefore.addEventListener('click', () => setProfileMode('before'));
+La regla es simple: tiene que cubrir entre el 60% y el 75% del ancho del mueble de abajo.
 
-    // Copy helpers
-    const toast = document.getElementById('toast');
-    let toastTimer = null;
-    function showToast(msg) {
-      toast.textContent = msg;
-      toast.style.display = 'block';
-      clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => { toast.style.display = 'none'; }, 2200);
-    }
-    async function copyText(txt, label) {
-      try {
-        await navigator.clipboard.writeText(txt);
-        showToast(label || 'Copiado al portapapeles');
-      } catch {
-        const ta = document.createElement('textarea');
-        ta.value = txt;
-        document.body.appendChild(ta);
-        ta.select();
-        document.execCommand('copy');
-        ta.remove();
-        showToast(label || 'Copiado al portapapeles');
-      }
-    }
+Antes de hacerlo, lo probamos a escala sobre una foto de tu ambiente. Comentá PARED y te mandamos el link.`},
+{v:R+'reel-02-oficio-galeria.mp4',p:R+'reel-02-oficio-galeria.jpg',t:'Qué tiene adentro un marco',d:'Madera, papel y vidrio, bien de cerca. Dura 12 segundos.',c:`La diferencia entre una lámina y un cuadro está en estos 3 cm: madera maciza, papel de algodón y passepartout.
 
-    document.getElementById('btnCopyBio').addEventListener('click', () => {
-      copyText(
-        `Henris Gallery\nFotografía Fine Art y enmarcado a medida.\nMadera maciza · Papel algodón · Asesoramiento por pared.\nGalería en Retiro (Juncal 774) · Envíos a todo el país.\n↓ Catálogo y simulador en tu pared\nhenrisgallery.com`,
-        'Bio copiada lista para pegar en Instagram'
-      );
-    });
-    document.getElementById('btnCopyCaption').addEventListener('click', () => {
-      copyText(POSTS[activePostIndex].caption, 'Caption copiado al portapapeles');
-    });
-    document.querySelectorAll('[data-copy]').forEach((btn) => {
-      btn.addEventListener('click', () => copyText(btn.getAttribute('data-copy'), 'Caption del Reel copiado'));
-    });
-    document.querySelectorAll('[data-copy-el]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const el = document.getElementById(btn.getAttribute('data-copy-el'));
-        if (el) copyText(el.textContent.trim(), 'Texto del anuncio Meta Ads copiado');
-      });
-    });
+Elegí una foto del catálogo o traé la tuya a enmarcar a Juncal 774 (Retiro). Comentá MARCO o MEDIDAS y te pasamos valores.`},
+{v:'reel_henris_editorial_v8_con_musica.mp4',p:R+'reel-03-ali-poster.jpg',t:'Ali bajo el agua',d:'Una foto del catálogo que frena el dedo. Dura 9 segundos.',c:`Hay fotos que no necesitan explicación, pero sí una pared a su altura.
 
-    // Story Lightbox Modal
-    const modal = document.getElementById('storyModal');
-    const modalTitle = document.getElementById('modalTitle');
-    const modalImg = document.getElementById('modalImg');
-    const modalCounter = document.getElementById('modalCounter');
-    let curDeck = 'pared';
-    let curSlide = 0;
+Ali II, de 30×45 a 110×170 cm, lámina sola o con marco y vidrio.
 
-    function renderModalSlide() {
-      const deck = STORY_DECKS[curDeck];
-      modalTitle.textContent = deck.title;
-      modalImg.src = deck.slides[curSlide];
-      modalCounter.textContent = `0${curSlide + 1} / 0${deck.slides.length}`;
-    }
+Comentá MEDIDAS y te mandamos los precios, o vení a verla a Juncal 774, Retiro.`}];
 
-    document.querySelectorAll('[data-open-deck]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        curDeck = btn.getAttribute('data-open-deck') || 'pared';
-        curSlide = parseInt(btn.getAttribute('data-start-index') || '0', 10);
-        renderModalSlide();
-        modal.showModal();
-      });
-    });
-    document.getElementById('btnCloseModal').addEventListener('click', () => modal.close());
-    document.getElementById('btnPrevSlide').addEventListener('click', () => {
-      const len = STORY_DECKS[curDeck].slides.length;
-      curSlide = (curSlide - 1 + len) % len;
-      renderModalSlide();
-    });
-    document.getElementById('btnNextSlide').addEventListener('click', () => {
-      const len = STORY_DECKS[curDeck].slides.length;
-      curSlide = (curSlide + 1) % len;
-      renderModalSlide();
-    });
-    modal.addEventListener('click', (e) => {
-      if (e.target === modal) modal.close();
-    });
-  </script>
+const ADS=[
+{img:'02-fijado2-muelle-living.jpg',h:'Probá el cuadro en tu pared antes de elegir',n:'Para el que duda con el tamaño',c:'El error más común al elegir un cuadro para el living es comprar más chico de lo que pide la pared. Mandanos una foto por WhatsApp y te mostramos cómo queda, a escala, antes de decidir. Enviamos a todo el país o retirás en Juncal 774, Retiro.'},
+{img:'03-fijado3-canoa-negro-mate.jpg',h:'Fotos enmarcadas, listas para colgar',n:'Para el que busca algo lindo',c:'Cuando una foto tiene esta fuerza, el marco no compite: la contiene. Elegí entre negro mate, petiribí o roble, con vidrio. Escribinos por WhatsApp y te mandamos el catálogo con medidas y precios, o vení a ver las terminaciones a Juncal 774, CABA.'},
+{img:'01-fijado1-mesa-juncal.jpg',h:'Te ayudamos a elegir por WhatsApp',n:'Para el que tiene una pared vacía',c:'¿Tenés una pared vacía y dudás entre 60×90 y 80×120? No compres a ojo. Mandanos una foto de frente y el ancho del sillón, y te devolvemos opciones de fotos y marcos a escala real. Galería en Juncal 774 (Retiro), envíos a todo el país.'}];
+
+const MSJ=[
+{g:'Comentan una palabra',b:'PARED: quieren ver cómo queda',el:'PARED',yo:DM.PARED},
+{b:'MARCO: quieren enmarcar algo suyo',el:'MARCO',yo:DM.MARCO},
+{b:'MEDIDAS: quieren precios',el:'MEDIDAS',yo:DM.MEDIDAS},
+{g:'Ya mandaron la foto',b:'Darles dos opciones',el:'Ahí va la foto. El sillón mide 2,20.',yo:`Qué linda luz tiene ese living. Por el ancho del sillón, un cuadro chico se te va a perder.
+
+Te paso dos opciones:
+A. La protagonista, de 100×150 cm.
+B. La más equilibrada, de 80×120 cm.
+
+¿Cuál te gusta más para tu espacio? Te paso el link de pago y la ponemos en marcha.`},
+{g:'Tienen una duda',b:'"Vi láminas más baratas"',el:'Vi láminas más baratas en otro lado.',yo:`Seguro, hay de todo. La nuestra es papel de algodón de 310 g, que no brilla ni se pone amarillo, con marco de madera maciza y vidrio. Llega lista para colgar.
+
+Si querés gastar menos, también la tenés como lámina sola.`},
+{b:'"Me da miedo errarle al tamaño"',el:'Me da miedo que quede chico.',yo:`Es la duda más común. Mandame una foto de tu pared y te muestro el cuadro en su tamaño real antes de hacerlo. Si no te convence, probamos otro.`},
+{b:'"¿Llega sano al interior?"',el:'Soy de Córdoba, ¿llega bien?',yo:`Sí. Los cuadros de más de 60×90 cm viajan en caja de madera. Si algo llega mal, nos escribís dentro de los 3 días y te lo cambiamos.`}];
+
+/* Pestañas */
+const TABS=[['perfil','Perfil'],['historias','Historias'],['reels','Reels'],['anuncios','Anuncios'],['mensajes','Mensajes'],['siguiente','Qué sigue']];
+const tl=$('.tabs');
+tl.innerHTML=TABS.map(([id,n])=>`<button type="button" role="tab" id="t-${id}" aria-controls="${id}">${n}</button>`).join('');
+function ir(id,foco){
+  if(!TABS.some(t=>t[0]===id))id='perfil';
+  $$('video').forEach(v=>v.pause());
+  TABS.forEach(([k])=>{const on=k===id,b=$('#t-'+k),s=$('#'+k);b.setAttribute('aria-selected',on);b.tabIndex=on?0:-1;s.hidden=!on;s.setAttribute('role','tabpanel');s.setAttribute('aria-labelledby','t-'+k);if(on){if(foco)b.focus();tl.scrollTo({left:b.offsetLeft-tl.offsetLeft-60})}});
+  scrollTo(0,0);if(location.hash.slice(1)!==id)history.replaceState(null,'','#'+id);
+}
+tl.onclick=e=>{const b=e.target.closest('button');if(b)ir(b.id.slice(2))};
+tl.onkeydown=e=>{const d={ArrowRight:1,ArrowLeft:-1}[e.key];if(!d)return;const i=TABS.findIndex(t=>$('#t-'+t[0])===document.activeElement);ir(TABS[(i+d+TABS.length)%TABS.length][0],1)};
+addEventListener('hashchange',()=>ir(location.hash.slice(1)));
+
+/* Teléfono */
+const ok='<svg viewBox="0 0 24 24"><path d="M5 13l5 5L19 7"/></svg>',no='<svg viewBox="0 0 24 24"><path d="M12 5v9M12 19v.1"/></svg>';
+const PERFIL={
+hoy:{h:'44,8 mil seguidores entran a un perfil que parece frenado',i:no,l:[
+ ['Los fijados son de 2021 y 2022','Es lo primero que se ve al entrar.'],
+ ['La bio no dice que enmarcan ni que envían','Tampoco invita a escribir.'],
+ ['Siete destacadas mezcladas','"Clientes felices" está dos veces y los nombres se cortan.'],
+ ['La grilla está quieta desde marzo','Es la última foto que se ve sin iniciar sesión.']]},
+nuevo:{h:'El mismo Instagram, pero que venda',i:ok,l:[
+ ['Se entiende en tres segundos','Qué venden, dónde están y que envían a todo el país.'],
+ ['Cada foto termina en un mensaje','Comentan PARED, MARCO o MEDIDAS y arranca la charla.'],
+ ['Cuatro historias que ayudan a comprar','Cómo queda, con qué se hace, dónde y cómo pedir.'],
+ ['Los cuadros se ven en una casa','Con marco, luz y un sillón que da la escala.']]}};
+const pin='<svg class="pin" viewBox="0 0 24 24"><path d="M15 2l7 7-2 1-1 0-4 4 0 4-2 2-4-4-6 6-1-1 6-6-4-4 2-2h4l4-4 0-1z"/></svg>';
+const igTabs='<div class="ig-tabs"><span><svg viewBox="0 0 24 24"><path d="M3 3h18v18H3zM9 3v18M15 3v18M3 9h18M3 15h18"/></svg></span><span><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="M10 8.5v7l6-3.5z"/></svg></span><span><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="12" cy="10" r="3"/><path d="M6.500 20q1-5 5.500-5t5.500 5"/></svg></span></div>';
+function telefono(m){
+ const n=m==='nuevo';
+ return `<div class="estado">9:41</div><div class="ig-top">henrisgallery<svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg></div><div class="ig-scroll" tabindex="0" aria-label="Perfil de Instagram">
+ <div class="ig-cab"><span class="avatar">${logo}</span><div class="ig-num"><span><b>805</b>publicaciones</span><span><b>44,8 mil</b>seguidores</span><span><b>1.003</b>seguidos</span></div></div>
+ <div class="ig-bio">${n?`<b>Henris Gallery | Cuadros y marcos</b><span class="cat">Galería de arte</span><br>Fotos enmarcadas, listas para colgar.<br>También enmarcamos lo tuyo, a medida.<br>Juncal 774, Retiro. Envíos a todo el país.<br>Probalo en tu pared 👇<br><a>henrisgallery.com</a>`:`<b>Henris</b>Fotografías y arte digital de autor<br>•Juncal 774 Caba<br>_____________________________<br><a>henrisgallery.com y 1 más</a>`}</div>
+ <div class="ig-btns"><span>Seguir</span><span>Mensaje</span><span>${n?'WhatsApp':'Contacto'}</span></div>
+ <div class="dest">${n?HIST.map((h,i)=>`<button type="button" data-h="${i}"><span class="aro"><img src="${cover(h)}" alt=""></span>${h.n}</button>`).join(''):['Cliente feli II','Metodos de pago','Prensa','Horarios','Clientes feli.','Acabados','La galería'].map(x=>`<div><span class="aro"><span></span></span>${x}</div>`).join('')}</div>
+ ${igTabs}<div class="grilla">${n?POSTS.map((p,i)=>`<button type="button" data-p="${i}" aria-label="${p.t}"><img src="${G+p.img}" alt="${p.alt}">${p.pin?pin:''}</button>`).join(''):[['Fijada','marzo 2022',1],['Fijada','enero 2021',1],['Fijada','diciembre 2021',1],['Foto','15 de marzo'],['Foto','8 de marzo'],['Reel','28 de enero']].map(x=>`<div class="viejo">${x[2]?pin:''}<span><b>${x[0]}</b>${x[1]}</span></div>`).join('')}</div></div>`}
+function modo(m){
+ document.body.className=m;const d=PERFIL[m];
+ $('#p-h').textContent=d.h;
+ $('#p-puntos').innerHTML=d.l.map(([a,b])=>`<li><i aria-hidden="true">${d.i}</i><div><b>${a}</b><span>${b}</span></div></li>`).join('');
+ $$('[data-modo]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.modo===m));
+ $('#tel').innerHTML=telefono(m);
+}
+$('.switch').onclick=e=>{const b=e.target.closest('[data-modo]');if(b)modo(b.dataset.modo)};
+
+/* Copiar */
+const textos=[];const guardar=t=>textos.push(t)-1;
+async function copiar(b,t){
+ try{await navigator.clipboard.writeText(t)}catch{const a=document.createElement('textarea');a.value=t;(b.closest('dialog')||document.body).append(a);a.select();document.execCommand('copy');a.remove();b.focus()}
+ const o=b.dataset.o||(b.dataset.o=b.textContent);b.textContent='Copiado';b.classList.add('ok');$('#aviso').textContent='Texto copiado';
+ clearTimeout(b._t);b._t=setTimeout(()=>{b.textContent=o;b.classList.remove('ok');$('#aviso').textContent=''},1800)}
+const bCop=(t,n,c='')=>`<button class="btn ${c}" type="button" data-c="${guardar(t)}">${n}</button>`;
+
+/* Ficha del post */
+function ficha(i){const p=POSTS[i];
+ $('#f-in').innerHTML=`<img src="${G+p.img}" alt="${p.alt}"><div class="f-txt"><h2 id="f-t">${p.t}</h2>${bCop(p.c,'Copiar texto del posteo')}<p class="cap">${p.c}</p><div class="dm"><h3>Cuando comentan ${p.k}, les respondemos esto</h3><p class="cap">${DM[p.k]}</p>${bCop(DM[p.k],'Copiar respuesta')}</div></div>`;
+ $('#ficha').showModal();$('#f-in').scrollTop=0}
+
+/* Historias */
+const st=$('#story');let sh=0,si=0,tm;
+const quieto=matchMedia('(prefers-reduced-motion:reduce)').matches;
+function pinta(){const h=HIST[sh];$('.barras').innerHTML=Array.from({length:h.s},(_,i)=>`<i class="${i<si?'ya':i===si?'va':''}"></i>`).join('');
+ const im=$('.st>img');im.src=slide(h,si);im.alt=`${h.n}, ${si+1} de ${h.s}`;clearTimeout(tm);if(!quieto)tm=setTimeout(()=>mueve(1),5000)}
+function mueve(d){si+=d;if(si<0){if(sh>0){sh--;si=HIST[sh].s-1}else si=0}if(si>=HIST[sh].s){if(sh<HIST.length-1){sh++;si=0}else return st.close()}pinta()}
+function abre(h,i=0){sh=h;si=i;pinta();if(!st.open)st.showModal()}
+st.onclose=()=>clearTimeout(tm);
+$('.zona',st).onclick=()=>mueve(-1);$('.zona.der',st).onclick=()=>mueve(1);
+st.onkeydown=e=>{if(e.key==='ArrowRight')mueve(1);if(e.key==='ArrowLeft')mueve(-1)};
+$$('dialog').forEach(d=>d.addEventListener('click',e=>{if(e.target===d||e.target.closest('[data-cerrar]'))d.close()}));
+
+$('#grupos').innerHTML=HIST.map((h,i)=>`<div class="grupo"><div class="info"><img src="${cover(h)}" alt=""><h3>${h.n}</h3><p>${h.p}</p></div><div class="tira">${Array.from({length:h.s},(_,k)=>`<button type="button" data-h="${i}" data-k="${k}" aria-label="${h.n}, historia ${k+1}"><img loading="lazy" src="${slide(h,k)}" alt=""></button>`).join('')}</div></div>`).join('');
+$('#l-reels').innerHTML=REELS.map(r=>`<article class="reel"><div class="v"><video playsinline preload="none" poster="${r.p}" src="${r.v}"></video><button class="play" type="button" aria-label="Reproducir ${r.t}"><span><svg viewBox="0 0 24 24"><path d="M5 3l16 9-16 9z"/></svg></span></button></div><div><h3>${r.t}</h3><p>${r.d}</p></div><div>${bCop(r.c,'Copiar texto','claro')}</div></article>`).join('');
+$('#l-ads').innerHTML=ADS.map(a=>`<article><div class="ad"><div class="ad-cab"><span class="avatar">${logo}</span><div><b>Henris Gallery</b><span>Publicidad</span></div></div><p class="ad-t"><span>${a.c.slice(0,a.c.lastIndexOf(' ',92))}</span><span hidden>${a.c.slice(a.c.lastIndexOf(' ',92))}</span><button type="button" data-mas>… más</button></p><img src="${G+a.img}" alt=""><div class="ad-cta"><div><small>WhatsApp</small><b>${a.h}</b></div><em>Enviar mensaje</em></div></div><div class="ad-pie"><h3>${a.n}</h3>${bCop(a.c+'\n\nTítulo: '+a.h,'Copiar anuncio','claro')}</div></article>`).join('');
+$('#l-msj').innerHTML=MSJ.map((m,i)=>`${m.g?`<h3>${m.g}</h3>`:''}<button type="button" data-m="${i}">${m.b}</button>`).join('');
+let mi=0;function charla(i){mi=i;const m=MSJ[i];$$('[data-m]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.m===i));const b=$('#burb');b.innerHTML='<p class="el"></p><p class="yo"></p>';b.children[0].textContent=m.el;b.children[1].textContent=m.yo}
+$('#cp-msj').onclick=e=>copiar(e.currentTarget,MSJ[mi].yo);
+$$('[data-logo]').forEach(a=>a.innerHTML=logo);
+
+document.addEventListener('click',e=>{const q=s=>e.target.closest(s);let b;
+ if(b=q('[data-c]'))copiar(b,textos[b.dataset.c]);
+ else if(b=q('[data-p]'))ficha(+b.dataset.p);
+ else if(b=q('[data-h]'))abre(+b.dataset.h,+(b.dataset.k||0));
+ else if(b=q('[data-m]'))charla(+b.dataset.m);
+ else if(b=q('[data-mas]')){b.previousElementSibling.hidden=false;b.remove()}
+ else if(b=q('.play')){const w=b.parentElement,v=$('video',w);$$('video').forEach(o=>o!==v&&o.pause());w.classList.add('on');v.controls=true;v.play();v.focus()}});
+modo('nuevo');charla(0);ir(location.hash.slice(1)||'perfil');
+</script>
 </body>
 </html>
