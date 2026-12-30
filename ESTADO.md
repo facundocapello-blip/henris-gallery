@@ -7,7 +7,7 @@
 - Commit base: `d464851` (entorno cloud `.agents/environment.json` en `d464851`, workflow Pages en `7e4b22e`, código/assets en `5f99404`)
 - Estable / rollback: tag `estable-20261229` (`f67428e`) en GitHub · respaldo portátil local `Henris-Gallery.html` (V2, `f7eacf9`) intacto
 - Publicado: https://facundocapello-blip.github.io/henris-gallery/ (GitHub Pages desde rama `gh-pages` + preview local `http://127.0.0.1:4173/`). Sin deploy de dominio propio (`henrisgallery.com`) todavía.
-- En curso: nada
+- En curso: Antigravity — producción de propuesta Instagram (grilla 4:5, destacadas, reels 9:16 y boceto interactivo para Mati) en rama `main`
 - Sin commitear: nada
 - Decisiones de Facundo vigentes:
   - Estética y facilidad de compra de V2 conservadas como base (`Cormorant Garamond` + `Inter` + `IBM Plex Mono`, paleta «Papel de Algodón», `border-radius: 0`, sin sombras UI). Propuestas tipográficas A/B/C y maqueta Exposición descartadas (no volver a insistir).
