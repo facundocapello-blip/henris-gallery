@@ -42,7 +42,8 @@ interface ArtworkDetailModalProps {
   onLoadInWallTester: (
     artwork: Artwork,
     sizeId: string,
-    frameId: FrameOptionId
+    frameId: FrameOptionId,
+    glassId: GlassOptionId
   ) => void;
 }
 
@@ -804,7 +805,7 @@ export const ArtworkDetailModal: React.FC<ArtworkDetailModalProps> = ({
                 type="button"
                 className="btn-ghost"
                 onClick={() =>
-                  onLoadInWallTester(artwork, selectedSize.id, frameId)
+                  onLoadInWallTester(artwork, selectedSize.id, frameId, glassId)
                 }
               >
                 Subir foto de mi pared en el probador interactivo

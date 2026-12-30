@@ -42,7 +42,6 @@ export const CustomFramingQuoter: React.FC<CustomFramingQuoterProps> = ({
 }) => {
   const [widthInput, setWidthInput] = useState<string>('50');
   const [heightInput, setHeightInput] = useState<string>('70');
-  const [clampNotice, setClampNotice] = useState<string | null>(null);
   const [workType, setWorkType] = useState<CustomWorkTypeId>('lamina');
   const [wood, setWood] = useState<CustomWoodId>('petiribi');
   const [matCm, setMatCm] = useState<CustomMatCm>(5);
@@ -50,15 +49,8 @@ export const CustomFramingQuoter: React.FC<CustomFramingQuoterProps> = ({
 
   const rawW = Number(widthInput);
   const rawH = Number(heightInput);
-  const liveOutOfBounds =
-    widthInput.trim() !== '' &&
-    heightInput.trim() !== '' &&
-    (Number.isNaN(rawW) ||
-      Number.isNaN(rawH) ||
-      rawW < 20 ||
-      rawW > 160 ||
-      rawH < 20 ||
-      rawH > 160);
+  const incomplete = !Number.isFinite(rawW) || !Number.isFinite(rawH) || rawW <= 0 || rawH <= 0;
+  const liveOutOfBounds = incomplete || rawW < 20 || rawW > 160 || rawH < 20 || rawH > 160;
 
   const quote = calculateCustomFrameQuote({
     widthCm: Number.isNaN(rawW) ? 50 : rawW,
@@ -106,17 +98,11 @@ export const CustomFramingQuoter: React.FC<CustomFramingQuoterProps> = ({
   const drawWorkW = quote.clampedW * svgScale;
   const drawWorkH = quote.clampedH * svgScale;
 
-  const handleClampBlur = () => {
-    if (liveOutOfBounds) {
-      setClampNotice(
-        `Ajustado al rango online de taller (20 a 160 cm): ${quote.clampedW} × ${quote.clampedH} cm. Para formatos especiales mayores escribinos por WhatsApp.`
-      );
-    } else {
-      setClampNotice(null);
-    }
-    setWidthInput(String(quote.clampedW));
-    setHeightInput(String(quote.clampedH));
-  };
+  const specialRequest = [
+    'Hola Henris Gallery, quisiera cotizar una medida especial.',
+    'Obra de ' + rawW + ' × ' + rawH + ' cm · ' + selectedWork.label,
+    selectedWood.label, matLabel, glassLabel,
+  ].join('\n');
 
   return (
     <section
@@ -165,7 +151,7 @@ export const CustomFramingQuoter: React.FC<CustomFramingQuoterProps> = ({
                 >
                   {PRESET_DIMENSIONS.map((preset) => {
                     const isPresetActive =
-                      quote.clampedW === preset.w && quote.clampedH === preset.h;
+                      !liveOutOfBounds && rawW === preset.w && quote.clampedH === preset.h;
                     return (
                       <button
                         key={preset.label}
@@ -175,7 +161,6 @@ export const CustomFramingQuoter: React.FC<CustomFramingQuoterProps> = ({
                           isPresetActive ? 'is-selected' : ''
                         }`}
                         onClick={() => {
-                          setClampNotice(null);
                           setWidthInput(String(preset.w));
                           setHeightInput(String(preset.h));
                         }}
@@ -205,10 +190,8 @@ export const CustomFramingQuoter: React.FC<CustomFramingQuoterProps> = ({
                     className="input-architectural"
                     value={widthInput}
                     onChange={(e) => {
-                      setClampNotice(null);
                       setWidthInput(e.target.value);
                     }}
-                    onBlur={handleClampBlur}
                   />
                 </div>
                 <div>
@@ -228,15 +211,13 @@ export const CustomFramingQuoter: React.FC<CustomFramingQuoterProps> = ({
                     className="input-architectural"
                     value={heightInput}
                     onChange={(e) => {
-                      setClampNotice(null);
                       setHeightInput(e.target.value);
                     }}
-                    onBlur={handleClampBlur}
                   />
                 </div>
               </div>
 
-              {(liveOutOfBounds || clampNotice) && (
+              {liveOutOfBounds && (
                 <div
                   role="status"
                   aria-live="polite"
@@ -248,8 +229,7 @@ export const CustomFramingQuoter: React.FC<CustomFramingQuoterProps> = ({
                     padding: '8px 12px',
                   }}
                 >
-                  {clampNotice ??
-                    `Calculando dentro del rango técnico online (20 a 160 cm): ${quote.clampedW} × ${quote.clampedH} cm. Para formatos mayores consultanos por WhatsApp.`}
+                  {incomplete ? 'Completá las dos medidas en centímetros.' : 'El cálculo automático admite de 20 a 160 cm por lado. Consultá al taller por tu medida especial.'}
                 </div>
               )}
             </div>
@@ -366,6 +346,15 @@ export const CustomFramingQuoter: React.FC<CustomFramingQuoterProps> = ({
             </div>
           </div>
 
+          {liveOutOfBounds ? (
+            <div className="quoter-summary-panel" aria-live="polite">
+              <h3 className="title-serif-md">{incomplete ? 'Faltan medidas válidas' : 'Medida especial'}</h3>
+              {!incomplete && <>
+                <p>{rawW} × {rawH} cm · Precio a confirmar en taller.</p>
+                <a className="btn-primary" target="_blank" rel="noopener noreferrer" href={buildWhatsAppUrl(specialRequest)}>Consultar por WhatsApp</a>
+              </>}
+            </div>
+          ) : (
           <div className="quoter-summary-panel">
             <h3 className="title-serif-md">Despiece y medida exterior</h3>
 
@@ -515,6 +504,7 @@ export const CustomFramingQuoter: React.FC<CustomFramingQuoterProps> = ({
               </button>
             </div>
           </div>
+          )}
         </div>
       </div>
     </section>

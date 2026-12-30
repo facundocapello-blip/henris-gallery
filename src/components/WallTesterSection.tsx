@@ -3,6 +3,8 @@ import {
   ARTWORKS,
   Artwork,
   FRAME_OPTIONS,
+  GLASS_OPTIONS,
+  GlassOptionId,
   FrameOptionId,
   buildWhatsAppUrl,
   calculateArtworkPrice,
@@ -17,6 +19,7 @@ interface WallTesterSectionProps {
     artworkId: string;
     sizeId: string;
     frameId: FrameOptionId;
+    glassId: GlassOptionId;
   } | null;
   onAddToCart: (item: ConfiguredCartItem) => void;
 }
@@ -42,7 +45,10 @@ export const WallTesterSection: React.FC<WallTesterSectionProps> = ({
   const [uploadedWallUrl, setUploadedWallUrl] = useState<string | null>(null);
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [wallRefWidthCm, setWallRefWidthCm] = useState<number>(340);
-  const [pxPerCm, setPxPerCm] = useState<number>(1.85);
+  const [glassId, setGlassId] = useState<GlassOptionId>(ARTWORKS[0].defaultGlassId);
+  const glassLabel = GLASS_OPTIONS.find(g => g.id === glassId)!.label;
+  const [stageWidth, setStageWidth] = useState(0);
+  const pxPerCm = stageWidth / wallRefWidthCm;
   const [positionPct, setPositionPct] = useState<{ x: number; y: number }>({
     x: 50,
     y: 44,
@@ -68,6 +74,7 @@ export const WallTesterSection: React.FC<WallTesterSectionProps> = ({
       setSelectedArtworkId(presetSelection.artworkId);
       setSelectedSizeId(presetSelection.sizeId);
       setSelectedFrameId(presetSelection.frameId);
+      setGlassId(presetSelection.glassId);
     }
   }, [presetSelection]);
 
@@ -79,16 +86,13 @@ export const WallTesterSection: React.FC<WallTesterSectionProps> = ({
     };
   }, [uploadedWallUrl]);
 
-  // Calibra pxPerCm en base al ancho del contenedor y el ancho físico estimado de la pared en la foto
-  const calibrateToWallCm = (targetWallCm: number) => {
-    setWallRefWidthCm(targetWallCm);
-    const stageWidth = stageRef.current?.getBoundingClientRect().width ?? 640;
-    const computed = Math.min(
-      3.1,
-      Math.max(0.85, Math.round((stageWidth / targetWallCm) * 100) / 100)
-    );
-    setPxPerCm(computed);
-  };
+  useEffect(() => {
+    const stage = stageRef.current;
+    if (!stage) return;
+    const observer = new ResizeObserver(() => setStageWidth(stage.clientWidth));
+    observer.observe(stage);
+    return () => observer.disconnect();
+  }, []);
 
   const currentArtwork: Artwork =
     ARTWORKS.find((a) => a.id === selectedArtworkId) ?? ARTWORKS[0];
@@ -101,7 +105,7 @@ export const WallTesterSection: React.FC<WallTesterSectionProps> = ({
   const livePrice = calculateArtworkPrice(
     currentSize,
     selectedFrameId,
-    currentArtwork.defaultGlassId
+    glassId
   );
 
   const handleArtworkChange = (newId: string) => {
@@ -109,6 +113,7 @@ export const WallTesterSection: React.FC<WallTesterSectionProps> = ({
     setSelectedArtworkId(found.id);
     setSelectedSizeId(found.defaultSizeId);
     setSelectedFrameId(found.defaultFrameId);
+    setGlassId(found.defaultGlassId);
   };
 
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -191,7 +196,7 @@ export const WallTesterSection: React.FC<WallTesterSectionProps> = ({
   const whatsAppMontageMsg = [
     'Hola Henris Gallery, quiero recibir las 2 propuestas de fotomontaje a escala con luz y perspectiva real:',
     `• Obra de referencia: ${currentArtwork.title} (${currentSize.label})`,
-    `• Marco: ${currentFrame.label}`,
+    `• Marco: ${currentFrame.label} · ${glassLabel}`,
     'Adjunto foto de mi pared y la medida del mueble/paño.',
   ].join('\n');
 
@@ -235,25 +240,6 @@ export const WallTesterSection: React.FC<WallTesterSectionProps> = ({
                 />
               ) : (
                 <div className="wall-default-backdrop">
-                  <div
-                    style={{
-                      position: 'absolute',
-                      top: '16px',
-                      left: '16px',
-                      right: '16px',
-                      display: 'flex',
-                      justifyContent: 'space-between',
-                      flexWrap: 'wrap',
-                      gap: '8px',
-                    }}
-                  >
-                    <span className="spec-mono" style={{ color: 'var(--ink-primary)' }}>
-                      Muro de ensayo (340 cm de ancho)
-                    </span>
-                    <span className="spec-mono">
-                      Arrastrá la obra o usá las flechas del teclado
-                    </span>
-                  </div>
                   <div
                     style={{
                       alignSelf: 'center',
@@ -312,6 +298,7 @@ export const WallTesterSection: React.FC<WallTesterSectionProps> = ({
               </div>
             </div>
 
+            <p className="spec-mono">Ancho visible de pared · {wallRefWidthCm} cm. Arrastrá la obra o usá las flechas del teclado.</p>
             {uploadError && (
               <div
                 role="alert"
@@ -487,7 +474,7 @@ export const WallTesterSection: React.FC<WallTesterSectionProps> = ({
                       type="button"
                       aria-pressed={active}
                       className={`preset-chip ${active ? 'is-selected' : ''}`}
-                      onClick={() => calibrateToWallCm(refItem.cm)}
+                      onClick={() => setWallRefWidthCm(refItem.cm)}
                     >
                       {refItem.cm} cm
                     </button>
@@ -498,19 +485,11 @@ export const WallTesterSection: React.FC<WallTesterSectionProps> = ({
               <input
                 id="wall-scale-range"
                 type="range"
-                min={0.85}
-                max={3.1}
-                step={0.05}
-                value={pxPerCm}
-                onChange={(e) => {
-                  const nextPx = Number(e.target.value);
-                  setPxPerCm(nextPx);
-                  const stageWidth =
-                    stageRef.current?.getBoundingClientRect().width ?? 640;
-                  setWallRefWidthCm(
-                    Math.round(stageWidth / Math.max(0.85, nextPx) / 5) * 5
-                  );
-                }}
+                min={200}
+                max={550}
+                step={5}
+                value={wallRefWidthCm}
+                onChange={(e) => setWallRefWidthCm(Number(e.target.value))}
                 className="range-slider"
               />
               <span className="spec-mono">
@@ -528,6 +507,7 @@ export const WallTesterSection: React.FC<WallTesterSectionProps> = ({
                 gap: '8px',
               }}
             >
+              <span className="spec-mono">{glassLabel}</span>
               <button
                 type="button"
                 className="btn-primary"
@@ -537,7 +517,7 @@ export const WallTesterSection: React.FC<WallTesterSectionProps> = ({
                     artwork: currentArtwork,
                     size: currentSize,
                     frameId: selectedFrameId,
-                    glassId: currentArtwork.defaultGlassId,
+                    glassId: glassId,
                     unitPriceArs: livePrice,
                   })
                 }

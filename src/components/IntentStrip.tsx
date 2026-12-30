@@ -41,9 +41,9 @@ export const IntentStrip: React.FC<IntentStripProps> = ({
         <button
           type="button"
           className="intent-block"
-          onClick={() => onSelectCategory('Todas')}
+          onClick={() => onSelectCategory('Costa B&N')}
         >
-          <h2 className="intent-title">Fotografía B&amp;N</h2>
+          <h2 className="intent-title">Fotografía Costa B&amp;N</h2>
           <p className="intent-desc">
             Ediciones en papel algodón 310g sin reflejo.
           </p>

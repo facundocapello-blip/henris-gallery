@@ -92,6 +92,7 @@ export const App: React.FC = () => {
     artworkId: string;
     sizeId: string;
     frameId: FrameOptionId;
+    glassId: GlassOptionId;
   } | null>(null);
 
   // Persistencia de carrito en localStorage
@@ -296,12 +297,14 @@ export const App: React.FC = () => {
   const handleLoadInWallTester = (
     artwork: Artwork,
     sizeId: string,
-    frameId: FrameOptionId
+    frameId: FrameOptionId,
+    glassId: GlassOptionId
   ) => {
     setWallPreset({
       artworkId: artwork.id,
       sizeId,
       frameId,
+      glassId,
     });
     setSelectedArtwork(null);
     writeUrl(activeCategory, null, 'replace');

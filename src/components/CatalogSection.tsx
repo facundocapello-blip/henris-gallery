@@ -88,6 +88,9 @@ export const CatalogSection: React.FC<CatalogSectionProps> = ({
             const defaultSize =
               artwork.sizes.find((s) => s.id === artwork.defaultSizeId) ??
               artwork.sizes[0];
+            const specLine = artwork.defaultGlassId === 'float'
+              ? artwork.specLine.replace(/Vidrio antireflejo/i, 'Vidrio Float 2 mm')
+              : artwork.specLine;
             const defaultPrice = calculateArtworkPrice(
               defaultSize,
               artwork.defaultFrameId,
@@ -108,7 +111,7 @@ export const CatalogSection: React.FC<CatalogSectionProps> = ({
                 <figure className="artwork-figure">
                   <img
                     src={artwork.images.ambiente}
-                    alt={`${artwork.title} — ${artwork.specLine}`}
+                    alt={`${artwork.title} — ${specLine}`}
                     loading="lazy"
                   />
                   <span className="artwork-badge">{artwork.badgeLabel}</span>
@@ -139,7 +142,7 @@ export const CatalogSection: React.FC<CatalogSectionProps> = ({
                       {formatArs(defaultPrice)}
                     </span>
                   </div>
-                  <div className="spec-mono">{artwork.specLine}</div>
+                  <div className="spec-mono">{specLine}</div>
                   <div className="artwork-action-hint">
                     Configurar medida, marco y proporción
                   </div>
