@@ -7,8 +7,8 @@
 - Commit base: `f67428e`
 - Estable / rollback: tag `estable-20261229` (`f67428e`) en GitHub
 - Publicado: preview local activo en `http://127.0.0.1:4173/` (`dist/` listo para GitHub Pages / Cloudflare / dominio `henrisgallery.com`)
-- En curso: nada
-- Sin commitear: nada
+- En curso: Codex · main · Henris-Gallery.html autocontenido, separado de React.
+- Sin commitear: 15 rutas preexistentes de React, favicon y foto de detalle. Conservar intactas.
 - Hecho:
   - Construcción integral y push a GitHub (`facundocapello-blip/henris-gallery`) de la web oficial de **Henris Gallery** en Vite 6 + React 19 + TypeScript bajo el sistema «Papel de Algodón» (`#F6F4F0`, `#ECE8E1`, `#E2DDD5`, `#161614`, `#5A5750`, `#8C6F52`; `border-radius: 0px`, sin `box-shadow`, sin `#FFFFFF` puro).
   - Auditoría completa con `/impeccable` (`critique` dual-agent: `25/40` Acceptable · snapshot en `.impeccable/critique/2026-12-30T02-33-50Z__src-app-tsx.md`) y `/unslop-anything` (`review`: `18/24` Outpatient · visita en `.unslop-anything/visits/2026-12-29-2330-home-and-modal.md`).
