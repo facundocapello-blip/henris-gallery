@@ -1,6 +1,7 @@
 node_modules/
 dist/
 .impeccable/
+.unslop-anything/
 .claude/
 *.mp4
 *.wav
