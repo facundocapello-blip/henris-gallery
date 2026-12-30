@@ -7,12 +7,12 @@
 - Commit base: `8bcf627` (lo de esta sesión está en commits locales, SIN push: falta OK de Facundo)
 - Estable / rollback: tag `estable-20261229` (`f67428e`) en GitHub · respaldo portátil local `Henris-Gallery.html` (V2, `f7eacf9`) intacto
 - Publicado: nada nuevo.
-- En curso: Facundo mira la variante D (`Variante-D-Henris.html`) y da el OK antes de seguir. A, B y C (`Variantes-Henris.html`) quedaron descartadas por los colores.
+- En curso: Facundo elige entre Lino (paleta de Antigravity con letra nueva), Cielo y Durazno en `Variantes-Suaves-Henris.html`. La D gris (`Variante-D-Henris.html`) le pareció poco agradable de color; A, B y C (`Variantes-Henris.html`) descartadas.
 - Sin commitear: nada
 - Decisiones de Facundo vigentes:
-  - **La estética V2 «Papel de Algodón» queda descartada en todo** (web e Instagram): nada de serif fina ni reglas viejas de tipografía. Los videos y las fotos sí se usan.
+  - **La letra serif fina de Antigravity queda descartada en todo** (web e Instagram). Sus colores crema sí pueden volver. Los videos y las fotos sí se usan.
   - **La web tiene que ser e-commerce**, no galería de arte.
-  - **Paleta: blanco, negro y grises neutros, sin color de marca, sin crema ni beige.** Ambientes en grises y solo el cuadro en color. Letra Archivo.
+  - **Paleta: suave, cálida y relajada**, como una tienda de cuadros; vale la de Antigravity, pero nunca su letra. Letra Archivo, con títulos menos pesados.
   - Sumar a la tienda: marco con miniaturas, opciones en botones, carrito al costado, envíos/papel/cambios en desplegables. La skill `walk-in` no se instala (solo ideas).
   - El verde de la presentación NO gustó; lo demás sí (tipografía Archivo, estructura).
 - Activos YA producidos y listos en `propuesta-ig/` (conservar y reutilizar, NO hace falta regenerarlos):
@@ -24,11 +24,11 @@
 - Pruebas reales:
   - Reels verificados con `ffprobe` (`1080×1920`, `30 fps`, `h264` + `aac`) y hojas de contacto.
   - Web `npm run typecheck` y `npm run build`: OK.
-- Hecho en esta sesión: `Variante-D-Henris.html` (Instagram, página, producto y carrito funcionando como muestra, sin pago); `Variantes-Henris.html` (3 diseños, Instagram y página, con fotos y precios reales de henrisgallery.com); `Propuesta-Instagram-Henris.html` rehecha por solapas (todavía en verde); historias y portadas nuevas en `propuesta-ig/v2/` (en verde, originales intactos; script `propuesta-ig/render_v2.mjs`); fuente `public/fonts/archivo.woff2`.
+- Hecho en esta sesión: `Variantes-Suaves-Henris.html` (tres paletas con Instagram, página, producto y carrito, más «Ideas para tu casa»; probada a 1440 y 390 px, todo OK); `Variante-D-Henris.html` (Instagram, página, producto y carrito funcionando como muestra, sin pago); `Variantes-Henris.html` (3 diseños, Instagram y página, con fotos y precios reales de henrisgallery.com); `Propuesta-Instagram-Henris.html` rehecha por solapas (todavía en verde); historias y portadas nuevas en `propuesta-ig/v2/` (en verde, originales intactos; script `propuesta-ig/render_v2.mjs`); fuente `public/fonts/archivo.woff2`.
 - Pruebas de esta sesión (Edge, 1440 y 390 px): variantes sin desborde ni imágenes rotas; presentación con copiado y 3 reels funcionando. La app React (`src/`) no se tocó: sin typecheck ni build.
 - Variante D probada en Edge a 1440 y 390 px: portada, búsqueda, filtros, precios, ficha, desplegables y carrito OK; sin desborde ni imágenes rotas.
 - Pendiente / Próxima tarea inmediata:
-  1. Con el OK a la D: pasar a esos colores `Propuesta-Instagram-Henris.html` y `propuesta-ig/v2/`. En celular, en el teléfono de la presentación se pegan los números del perfil y se corta «Cómo pedir»: corregir.
+  1. Con la paleta elegida: pasar a esos colores `Propuesta-Instagram-Henris.html` y `propuesta-ig/v2/`. En celular, en el teléfono de la presentación se pegan los números del perfil y se corta «Cómo pedir»: corregir.
   2. Rehacer la app React como tienda con esa variante y catálogo real (hoy tiene 6 obras y precios inventados); después typecheck, build y prueba visual.
   3. Las fotos y el logo se cargan desde henrisgallery.com (necesitan internet): pedir OK a Facundo para bajarlas al repo.
   4. Actualizar las reglas de diseño de `AGENTS.md`.
