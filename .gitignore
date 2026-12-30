@@ -1,0 +1,21 @@
+node_modules/
+dist/
+.impeccable/
+.claude/
+*.mp4
+*.wav
+*.zip
+.env
+.env.*
+
+# Material local previo de reels / originales sueltos (las fotos finales viven en public/images/)
+assets/
+historia-ig/
+reel-flow/
+reel-remotion/
+antes.jpg
+despues.jpg
+comparar_v*.html
+crear_reel_*.py
+prompt-reel-regalo.md
+Gemini_Generated_Image*.jpeg
