@@ -284,6 +284,9 @@ $('roomSwitch').onclick=()=>{roomMode=!roomMode;displayArt(slide,false)};
 $('prevArt').onclick=()=>displayArt(slide-1);
 $('nextArt').onclick=()=>displayArt(slide+1);
 all('#negatives button').forEach((b,i)=>b.onclick=()=>displayArt(i));
+mount.querySelector('.contactsheet').addEventListener('click',e=>{
+ if(e.detail&&e.target.closest('button')&&mount.getBoundingClientRect().top<0&&matchMedia('(max-width:900px)').matches)mount.scrollIntoView({block:'start'});
+});
 displayArt(0,false);
 new ResizeObserver(fitSpine).observe(mount.querySelector('.spine'));
 document.fonts.ready.then(fitSpine);
@@ -300,6 +303,22 @@ const font=document.createElement('style');font.textContent=original.match(/@fon
 let mode=0, mobile=innerWidth<800, timer;
 function embedded(){
  document.addEventListener('click',e=>{
+  const anchor=e.target.closest('a[href^="#"]');
+  if(anchor){
+   const target=document.getElementById(anchor.getAttribute('href').slice(1));
+   if(target){
+    e.preventDefault();
+    requestAnimationFrame(()=>{
+      if(target===document.body)window.scrollTo(0,0);
+      else{
+       if(!target.hasAttribute('tabindex'))target.setAttribute('tabindex','-1');
+       target.focus({preventScroll:true});
+       target.scrollIntoView({block:'start'})
+      }
+    });
+    return
+   }
+  }
   if(e.target.closest('a[target],a[href^="http"],a[href^="mailto"]')){
    e.preventDefault();parent.postMessage('henris-local','*')
   }
