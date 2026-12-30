@@ -2,12 +2,14 @@
 
 > **Continuidad entre IA (obligatorio):** seguir `docs/PROTOCOLO-IA.md`. Carpeta oficial: `C:\Users\fcapello\work\proyectos\Henris`. Rama de trabajo: `main`. Estado de traspaso: bloque «Continuidad» de `ESTADO.md` (leerlo al empezar, reescribirlo al terminar).
 
-## Identidad y Reglas de Diseño (Anti-Slop)
-- Galería de **Fotografía Fine Art y Enmarcado de Oficio a Medida** en Buenos Aires con envíos a todo el país.
-- Paleta «Papel de Algodón»: `--bg-primary: #F6F4F0`, `--bg-secondary: #ECE8E1`, `--border-hairline: #E2DDD5`, `--ink-primary: #161614`, `--ink-secondary: #5A5750`, `--accent-oak: #8C6F52`. Prohibido `#FFFFFF` puro.
-- Prohibido `border-radius` distinto de `0px`, `box-shadow`, gradientes, glassmorphism, carruseles automáticos, pop-ups de descuento y copy genérico.
-- Tipografía: `Cormorant Garamond` (display y títulos), `Inter` (lectura UI 15–16px), `IBM Plex Mono` (fichas técnicas, cotas y precios ARS).
-- Datos centralizados en `src/data/artworks.ts` e imágenes en `public/images/` para intercambio directo de catálogo.
+## Identidad y Reglas de Diseño
+- **Es una tienda (e-commerce) de cuadros y enmarcado**, no una galería de arte. Local en Juncal 774, Retiro, con envíos a todo el país.
+- Paleta «Lino», elegida por Facundo: tinta `#25211d`, madera `#75563b` (acento y botones), papel `#f6f4f0` (fondo), niebla `#ece8e1`, línea `#ddd6cb`, arena `#e6dccd`, gris `#5a5750`. Sin verde.
+- Tipografía: solo `Archivo` (`public/fonts/archivo.woff2`). Prohibida la serif fina (`Cormorant Garamond`) y la monoespaciada.
+- Esquinas de 14px. Nada de carruseles automáticos, pop-ups de descuento, rótulos en mayúsculas ni copy genérico.
+- Textos simples y directos, de vendedor a comprador. No inventar productos, precios, reseñas ni descuentos.
+- Catálogo, medidas, precios, contacto y preguntas en `src/data/catalog.ts`; tarifas del enmarcado a medida en `src/data/custom.ts`; estilos en `src/styles/store.css`.
+- Las fotos se cargan desde henrisgallery.com (`PHOTO_BASE`). Para usar copias propias: cambiar esa ruta y poner `LOCAL_PHOTOS` en `true`, que habilita descargar el montaje del simulador.
 - Los archivos de reels previos (`*.mp4`, `historia-ig/`, `reel-flow/`, `reel-remotion/`) se conservan en la carpeta pero los binarios pesados de video están excluidos de Git en `.gitignore`.
 
 ## Comandos

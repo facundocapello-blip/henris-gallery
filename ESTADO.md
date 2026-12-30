@@ -4,11 +4,11 @@
 - Fecha: 2026-12-30 · Herramienta: Claude Code (Opus 5.6)
 - Carpeta oficial: `C:\Users\fcapello\work\proyectos\Henris`
 - Repositorio GitHub: https://github.com/facundocapello-blip/henris-gallery · Rama de trabajo: `main`
-- Commit base: `8bcf627` (lo de esta sesión está en commits locales, SIN push: falta OK de Facundo)
+- Commit base: `74a4129` (todo en commits locales desde `8bcf627`, SIN push: falta OK de Facundo)
 - Estable / rollback: tag `estable-20261229` (`f67428e`) en GitHub · respaldo portátil local `Henris-Gallery.html` (V2, `f7eacf9`) intacto
 - Publicado: nada nuevo.
-- En curso: Facundo elige entre Lino (paleta de Antigravity con letra nueva), Cielo y Durazno en `Variantes-Suaves-Henris.html`. La D gris (`Variante-D-Henris.html`) le pareció poco agradable de color; A, B y C (`Variantes-Henris.html`) descartadas.
-- Sin commitear: nada
+- En curso: nada a medias. Facundo eligió **Lino** y falta que mire la tienda terminada.
+- Sin commitear: `prueba-simulador/` (es del chat del simulador 3D, no tocar)
 - Decisiones de Facundo vigentes:
   - **La letra serif fina de Antigravity queda descartada en todo** (web e Instagram). Sus colores crema sí pueden volver. Los videos y las fotos sí se usan.
   - **La web tiene que ser e-commerce**, no galería de arte.
@@ -21,17 +21,17 @@
   - **4 portadas Destacadas `1:1` (`1080×1080`):** `propuesta-ig/destacadas/01-en-tu-pared.jpg` .. `04-como-pedir.jpg`.
   - **8 slides Stories `9:16` (`1080×1920`):** `propuesta-ig/stories/pared-01..04.jpg` y `pedir-01..04.jpg`.
   - **Reels `9:16` (`1080×1920`, H.264 + AAC `-14 LUFS`, locales en disco excluidos de Git por `.gitignore`):** `propuesta-ig/reels/reel-01-simulador-escala.mp4` (`13.6 s`), `propuesta-ig/reels/reel-02-oficio-galeria.mp4` (`12.0 s`), más `reel_henris_editorial_v8_con_musica.mp4` (`8.6 s`), con sus pósters `.jpg` en `propuesta-ig/reels/`.
-- Pruebas reales:
-  - Reels verificados con `ffprobe` (`1080×1920`, `30 fps`, `h264` + `aac`) y hojas de contacto.
-  - Web `npm run typecheck` y `npm run build`: OK.
-- Hecho en esta sesión: `Variantes-Suaves-Henris.html` (tres paletas con Instagram, página, producto y carrito, más «Ideas para tu casa»; probada a 1440 y 390 px, todo OK); `Variante-D-Henris.html` (Instagram, página, producto y carrito funcionando como muestra, sin pago); `Variantes-Henris.html` (3 diseños, Instagram y página, con fotos y precios reales de henrisgallery.com); `Propuesta-Instagram-Henris.html` rehecha por solapas (todavía en verde); historias y portadas nuevas en `propuesta-ig/v2/` (en verde, originales intactos; script `propuesta-ig/render_v2.mjs`); fuente `public/fonts/archivo.woff2`.
-- Pruebas de esta sesión (Edge, 1440 y 390 px): variantes sin desborde ni imágenes rotas; presentación con copiado y 3 reels funcionando. La app React (`src/`) no se tocó: sin typecheck ni build.
-- Variante D probada en Edge a 1440 y 390 px: portada, búsqueda, filtros, precios, ficha, desplegables y carrito OK; sin desborde ni imágenes rotas.
+- Hecho en esta sesión:
+  - **Tienda nueva en `src/`** (reemplaza los componentes de Antigravity): portada con cuadros en la pared, 8 temas, 44 cuadros reales, buscador, filtros, medidas y marcos con precio, ficha con dibujo a escala, carrito al costado y pedido por WhatsApp, simulador de pared, enmarcado a medida, local y preguntas.
+  - Presentación `Propuesta-Instagram-Henris.html` e historias `propuesta-ig/v2/` en Lino (originales intactos; script `propuesta-ig/render_v2.mjs`).
+  - Muestras descartadas o de referencia: `Variantes-Henris.html`, `Variante-D-Henris.html`, `Variantes-Suaves-Henris.html`.
+- Pruebas reales (Edge, 1440 y 390 px): 39 controles OK en cada tamaño (portada, precios, filtros, búsqueda, ficha, atrás/adelante, recarga, carrito, mensaje de WhatsApp, simulador con foto y escala, enmarcado), sin errores de consola ni desborde. `npm run build` OK. Las 44 fotos cargan. Presentación: copiado y 3 reels OK. No se probó en un teléfono real.
+- Límites conocidos:
+  - Las fotos y el logo vienen de henrisgallery.com, que tarda entre 3 y 6 segundos. Por eso mismo «Descargar imagen» del simulador está apagado y sin probar.
+  - No hay cobro en línea: el pedido se cierra por WhatsApp.
 - Pendiente / Próxima tarea inmediata:
-  1. Con la paleta elegida: pasar a esos colores `Propuesta-Instagram-Henris.html` y `propuesta-ig/v2/`. En celular, en el teléfono de la presentación se pegan los números del perfil y se corta «Cómo pedir»: corregir.
-  2. Rehacer la app React como tienda con esa variante y catálogo real (hoy tiene 6 obras y precios inventados); después typecheck, build y prueba visual.
-  3. Las fotos y el logo se cargan desde henrisgallery.com (necesitan internet): pedir OK a Facundo para bajarlas al repo.
-  4. Actualizar las reglas de diseño de `AGENTS.md`.
-  5. Mati confirma: plazos (la tienda dice 3 a 4 días hábiles con stock y unos 20 sin stock), maderas, papel de algodón, prueba en pared sin cargo.
-  6. Mati confirma también los colores de marco (la muestra usa negro, blanco y madera; la tienda dice que puede ser cualquiera). La tienda no vende bastidor ni ofrece elegir papel, por eso no están.
-  7. Revisar la rama remota `gh-pages`, que tuvo actividad reciente.
+  1. OK de Facundo para bajar las 44 fotos y el logo a `public/`; después `LOCAL_PHOTOS = true` y probar la descarga del montaje.
+  2. OK de Facundo para el push. Revisar antes la rama remota `gh-pages`, que tuvo actividad reciente.
+  3. Mati confirma: tarifas del enmarcado a medida (vienen del cotizador anterior, nadie las validó; la página las muestra como estimadas), maderas y colores de marco, papel de algodón de 310 g (lo dicen las historias), prueba en pared sin cargo, plazos y presupuesto de anuncios.
+  4. Elegir el simulador 3D: se compara en el otro chat (`prueba-simulador/`). La tienda usa el simulador anterior adaptado.
+  5. Sumar más productos: la tienda real tiene 830.
