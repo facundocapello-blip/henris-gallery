@@ -217,6 +217,9 @@ h1:focus { outline: 0; }
 .wall-buy strong { font-size: 32px; font-weight: 600; line-height: 1.1; letter-spacing: -.035em; }
 .wall .wall-buy .wall-main { min-height: 56px; font-size: 17px; font-weight: 550; }
 .wall-more { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: -8px; }
+.framing-form h3, .product-info h2 { margin-bottom: 10px; }
+.sizes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.sizes .chip { justify-content: center; padding: 0 4px; }
 .price strong { display: block; font-size: 38px; font-weight: 660; letter-spacing: -.02em; line-height: 1.1; }
 
 /* Enmarcado */
