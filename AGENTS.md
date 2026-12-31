@@ -9,7 +9,7 @@
 - Esquinas de 14px. Nada de carruseles automáticos, pop-ups de descuento, rótulos en mayúsculas ni copy genérico.
 - Textos simples y directos, de vendedor a comprador. No inventar productos, precios, reseñas ni descuentos.
 - Catálogo, medidas, precios, contacto y preguntas en `src/data/catalog.ts`; tarifas del enmarcado a medida en `src/data/custom.ts`; estilos en `src/styles/store.css`.
-- Las fotos se cargan desde henrisgallery.com (`PHOTO_BASE`). Para usar copias propias: cambiar esa ruta y poner `LOCAL_PHOTOS` en `true`, que habilita descargar el montaje del simulador.
+- Fotos de los cuadros en `public/images/cuadros/` (`<id>-400` y `<id>-768`), bajadas de henrisgallery.com con OK de Facundo; logo en `public/images/logo-henris.png`. Para sumar un cuadro: las dos fotos y una fila en `src/data/catalog.ts`.
 - Los archivos de reels previos (`*.mp4`, `historia-ig/`, `reel-flow/`, `reel-remotion/`) se conservan en la carpeta pero los binarios pesados de video están excluidos de Git en `.gitignore`.
 
 ## Comandos

@@ -4,7 +4,7 @@
 - Fecha: 2026-12-30 · Herramienta: Claude Code (Opus 5.6)
 - Carpeta oficial: `C:\Users\fcapello\work\proyectos\Henris`
 - Repositorio GitHub: https://github.com/facundocapello-blip/henris-gallery · Rama de trabajo: `main`
-- Commit base: `74a4129` (todo en commits locales desde `8bcf627`, SIN push: falta OK de Facundo)
+- Commit base: `493b075` (todo en commits locales desde `8bcf627`, SIN push: falta OK de Facundo)
 - Estable / rollback: tag `estable-20261229` (`f67428e`) en GitHub · respaldo portátil local `Henris-Gallery.html` (V2, `f7eacf9`) intacto
 - Publicado: nada nuevo.
 - En curso: nada a medias. Facundo eligió **Lino** y falta que mire la tienda terminada.
@@ -25,13 +25,12 @@
   - **Tienda nueva en `src/`** (reemplaza los componentes de Antigravity): portada con cuadros en la pared, 8 temas, 44 cuadros reales, buscador, filtros, medidas y marcos con precio, ficha con dibujo a escala, carrito al costado y pedido por WhatsApp, simulador de pared, enmarcado a medida, local y preguntas.
   - Presentación `Propuesta-Instagram-Henris.html` e historias `propuesta-ig/v2/` en Lino (originales intactos; script `propuesta-ig/render_v2.mjs`).
   - Muestras descartadas o de referencia: `Variantes-Henris.html`, `Variante-D-Henris.html`, `Variantes-Suaves-Henris.html`.
-- Pruebas reales (Edge, 1440 y 390 px): 39 controles OK en cada tamaño (portada, precios, filtros, búsqueda, ficha, atrás/adelante, recarga, carrito, mensaje de WhatsApp, simulador con foto y escala, enmarcado), sin errores de consola ni desborde. `npm run build` OK. Las 44 fotos cargan. Presentación: copiado y 3 reels OK. No se probó en un teléfono real.
+- Pruebas reales (Edge, 1440 y 390 px): 39 controles OK en cada tamaño (portada, precios, filtros, búsqueda, ficha, atrás/adelante, recarga, carrito, mensaje de WhatsApp, simulador con foto y escala, enmarcado), sin errores de consola ni desborde. `npm run build` OK. Las 44 fotos cargan desde el proyecto, sin pedidos a otros sitios y sin bordes blancos; «Descargar imagen» del simulador probada con la pared de ejemplo y con una foto subida. Versión final: portada visible en 0,9 a 1,9 s en esta PC. Presentación: copiado y 3 reels OK. No se probó en un teléfono real.
 - Límites conocidos:
-  - Las fotos y el logo vienen de henrisgallery.com, que tarda entre 3 y 6 segundos. Por eso mismo «Descargar imagen» del simulador está apagado y sin probar.
+  - Las muestras HTML (`Variantes-*.html`, `Variante-D-Henris.html`) todavía cargan las fotos desde henrisgallery.com. La tienda no: usa copias propias.
   - No hay cobro en línea: el pedido se cierra por WhatsApp.
 - Pendiente / Próxima tarea inmediata:
-  1. OK de Facundo para bajar las 44 fotos y el logo a `public/`; después `LOCAL_PHOTOS = true` y probar la descarga del montaje.
-  2. OK de Facundo para el push. Revisar antes la rama remota `gh-pages`, que tuvo actividad reciente.
-  3. Mati confirma: tarifas del enmarcado a medida (vienen del cotizador anterior, nadie las validó; la página las muestra como estimadas), maderas y colores de marco, papel de algodón de 310 g (lo dicen las historias), prueba en pared sin cargo, plazos y presupuesto de anuncios.
-  4. Elegir el simulador 3D: se compara en el otro chat (`prueba-simulador/`). La tienda usa el simulador anterior adaptado.
-  5. Sumar más productos: la tienda real tiene 830.
+  1. OK de Facundo para el push. Revisar antes la rama remota `gh-pages`, que tuvo actividad reciente.
+  2. Mati confirma: tarifas del enmarcado a medida (vienen del cotizador anterior, nadie las validó; la página las muestra como estimadas), maderas y colores de marco, papel de algodón de 310 g (lo dicen las historias), prueba en pared sin cargo, plazos y presupuesto de anuncios.
+  3. Elegir el simulador 3D: se compara en el otro chat (`prueba-simulador/`). La tienda usa el simulador anterior adaptado.
+  4. Sumar más productos: la tienda real tiene 830.
