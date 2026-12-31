@@ -69,8 +69,7 @@ h1:focus { outline: 0; }
 
 /* Fotos y cuadros */
 .crop, .cover { position: relative; display: block; overflow: hidden; }
-.crop img { position: absolute; max-width: none; }
-.cover img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.crop img, .cover img { position: absolute; max-width: none; }
 .framed { display: flow-root; background: #a67c52; box-shadow: .5em .7em 1.3em rgba(40, 30, 20, .3); }
 .framed > span { display: block; margin: 3.4%; background: #fff; }
 .framed.is-portrait > span { margin: 4.4%; }

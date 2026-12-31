@@ -106,7 +106,7 @@ export const Catalog: React.FC<Props> = ({ theme, query, size, frame, onTheme, o
         <div className="themes">
           {THEMES.map((t) => (
             <button key={t} type="button" aria-pressed={t === theme} onClick={() => onTheme(t === theme ? null : t)}>
-              <Cover product={findProduct(THEME_COVER[t]) ?? PRODUCTS[0]} px={300} />
+              <Cover product={findProduct(THEME_COVER[t]) ?? PRODUCTS[0]} />
               {t}
             </button>
           ))}

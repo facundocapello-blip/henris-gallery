@@ -1,10 +1,8 @@
 /** Catálogo, medidas y precios tomados de henrisgallery.com (diciembre de 2026). */
 
-/** Carpeta de fotos de la tienda actual. Para usar copias propias, cambiar esta ruta y poner LOCAL_PHOTOS en true. */
-export const PHOTO_BASE = 'https://henrisgallery.com/wp-content/uploads/';
-/** El servidor de la tienda no permite generar imágenes con sus fotos: la descarga del montaje necesita copias propias. */
-export const LOCAL_PHOTOS = false;
-export const LOGO_SRC = `${PHOTO_BASE}2022/05/henris-gallery-web.png`;
+/** Copias propias de las fotos de la tienda, en 400 y 768 px: `<id>-<px>.<ext>`. */
+const PHOTOS = './images/cuadros/';
+export const LOGO_SRC = './images/logo-henris.png';
 
 export const WHATSAPP = '5491178901017';
 export const EMAIL = 'info@henrisgallery.com';
@@ -40,12 +38,12 @@ export interface Product {
   /** Sin autor: pertenece a la línea Fotografías Deco. */
   author?: string;
   theme: Theme;
-  file: string;
   ext: 'jpg' | 'png';
   box: Box;
   bw: boolean;
 }
 
+/** `file` es el archivo original en henrisgallery.com/wp-content/uploads/. */
 type Row = [id: string, title: string, author: string, theme: Theme, file: string, box: Box, bw?: 1];
 
 const ROWS: Row[] = [
@@ -95,24 +93,20 @@ const ROWS: Row[] = [
   ['fuerza-lunar-viii', 'Fuerza Lunar VIII', 'Corpa', 'Naturaleza', '2023/11/Corpa_Fuerza-Lunar_08_01.jpg', [53, 4, 249, 296]],
 ];
 
-export const PRODUCTS: Product[] = ROWS.map(([id, title, author, theme, file, box, bw]) => {
-  const dot = file.lastIndexOf('.');
-  return {
-    id,
-    title,
-    author: author || undefined,
-    theme,
-    file: file.slice(0, dot),
-    ext: file.slice(dot + 1) as Product['ext'],
-    box,
-    bw: bw === 1,
-  };
-});
+export const PRODUCTS: Product[] = ROWS.map(([id, title, author, theme, file, box, bw]) => ({
+  id,
+  title,
+  author: author || undefined,
+  theme,
+  ext: file.endsWith('.png') ? 'png' : 'jpg',
+  box,
+  bw: bw === 1,
+}));
 
 export const findProduct = (id: string | null | undefined) => PRODUCTS.find((p) => p.id === id);
 export const isPortrait = ({ box }: Product) => box[3] - box[1] > box[2] - box[0];
 export const line = (p: Product) => p.author ?? 'Fotografías Deco';
-export const photoSrc = (p: Product, px: 300 | 400 | 768) => `${PHOTO_BASE}${p.file}-${px}x${px}.${p.ext}`;
+export const photoSrc = (p: Product, px: 400 | 768) => `${PHOTOS}${p.id}-${px}.${p.ext}`;
 
 /* Medidas y precios: iguales para todas las fotos */
 export interface Size {

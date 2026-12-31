@@ -8,7 +8,7 @@ interface CoverProps {
   product: Product;
   /** Ancho dividido alto de la caja que tiene que llenar. */
   ratio?: number;
-  px?: 300 | 400 | 768;
+  px?: 400 | 768;
   className?: string;
   style?: React.CSSProperties;
   skew?: number;
@@ -16,8 +16,11 @@ interface CoverProps {
 
 /** La foto llena toda la caja, recortando lo que sobra. */
 export const Cover: React.FC<CoverProps> = ({ product, ratio = 1, px = 400, className = '', style, skew }) => {
-  const { w, h } = inner(product);
-  const zoom = Math.max(ratio / (w / 300), 1 / (h / 300)) / Math.max(ratio, 1);
+  const { l, t, w, h } = inner(product);
+  // Lado de la imagen cuadrada, tomando el alto de la caja como 1, y centro de la foto dentro de ella
+  const side = Math.max(ratio / (w / 300), 1 / (h / 300));
+  const cx = (l + w / 2) / 300;
+  const cy = (t + h / 2) / 300;
   return (
     <span className={`cover ${className}`} style={style}>
       <img
@@ -25,7 +28,14 @@ export const Cover: React.FC<CoverProps> = ({ product, ratio = 1, px = 400, clas
         alt=""
         loading="lazy"
         draggable={false}
-        style={{ transform: `scale(${zoom.toFixed(3)})${skew ? ` skewX(${skew}deg)` : ''}` }}
+        style={{
+          width: `${(side / ratio) * 100}%`,
+          height: `${side * 100}%`,
+          left: `${(0.5 - (cx * side) / ratio) * 100}%`,
+          top: `${(0.5 - cy * side) * 100}%`,
+          transform: skew ? `skewX(${skew}deg)` : undefined,
+          transformOrigin: `${cx * 100}% ${cy * 100}%`,
+        }}
       />
     </span>
   );

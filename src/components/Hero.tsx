@@ -30,7 +30,7 @@ export const Hero: React.FC<{ onOpen: (p: Product) => void }> = ({ onOpen }) => 
             aria-label={`Ver ${p.title} en la pared`}
             onClick={() => setCurrent(p)}
           >
-            <Cover product={p} px={300} />
+            <Cover product={p} />
           </button>
         ))}
         <p>

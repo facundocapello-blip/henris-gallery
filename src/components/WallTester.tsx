@@ -2,7 +2,6 @@ import React, { useEffect, useRef, useState } from 'react';
 import {
   FRAMES,
   FrameId,
-  LOCAL_PHOTOS,
   PRODUCTS,
   Product,
   SIZES,
@@ -308,7 +307,7 @@ export const WallTester: React.FC<Props> = ({ product, size, frame, onProduct, o
                   aria-label={p.title}
                   onClick={() => onProduct(p)}
                 >
-                  <Cover product={p} px={300} />
+                  <Cover product={p} />
                 </button>
               ))}
             </div>
@@ -355,11 +354,9 @@ export const WallTester: React.FC<Props> = ({ product, size, frame, onProduct, o
             <button type="button" className="btn" onClick={() => onAdd(product)}>
               Agregar al carrito
             </button>
-            {LOCAL_PHOTOS && (
-              <button type="button" className="btn btn-line" onClick={download} disabled={exporting}>
-                {exporting ? 'Creando imagen' : 'Descargar imagen'}
-              </button>
-            )}
+            <button type="button" className="btn btn-line" onClick={download} disabled={exporting}>
+              {exporting ? 'Creando imagen' : 'Descargar imagen'}
+            </button>
             <a
               className="btn btn-line"
               href={whatsappUrl(message)}

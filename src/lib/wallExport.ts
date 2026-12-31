@@ -32,7 +32,7 @@ interface MontageParams {
   y: number;
 }
 
-/** Arma un JPG con la pared y el cuadro a escala. Necesita que las fotos se sirvan desde el mismo sitio. */
+/** Arma un JPG con la pared y el cuadro a escala. Funciona porque las fotos se sirven desde el mismo sitio. */
 export async function renderMontage({ room, product, size, frame, wallCm, x, y }: MontageParams): Promise<Blob> {
   const [wall, photo] = await Promise.all([loadImage(room), loadImage(photoSrc(product, 768))]);
   const scale = Math.min(1, 1600 / wall.naturalWidth);
