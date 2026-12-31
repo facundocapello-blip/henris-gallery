@@ -206,7 +206,7 @@ export const WallTester: React.FC<Props> = ({ product, size, frame, onProduct, o
                 top: `${points.piece.y}%`,
                 width: w * k,
                 height: h * k,
-                background: '#fff',
+                background: layout.mat ? '#fff' : color ?? undefined,
                 border: color ? `${Math.max(1.5, layout.border * k)}px solid ${color}` : undefined,
                 padding: layout.mat * k,
                 boxShadow: `${1.4 * k}px ${2 * k}px ${4 * k}px rgba(20,18,15,.34)`,

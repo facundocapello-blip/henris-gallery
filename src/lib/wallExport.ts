@@ -59,8 +59,10 @@ export async function renderMontage({ room, product, size, frame, wallCm, x, y }
   ctx.fillRect(left, top, p.w * k, p.h * k);
   ctx.restore();
   const b = p.border * k;
-  ctx.fillStyle = '#ffffff';
-  ctx.fillRect(left + b, top + b, p.w * k - b * 2, p.h * k - b * 2);
+  if (p.mat) {
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(left + b, top + b, p.w * k - b * 2, p.h * k - b * 2);
+  }
 
   const unit = photo.naturalWidth / 300;
   const [l, t, r, bottom] = product.box;
