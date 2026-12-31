@@ -38,10 +38,9 @@ export async function renderMontage({ room, product, size, frame, wallCm, x, y }
   const scale = Math.min(1, 1600 / wall.naturalWidth);
   const W = Math.round(wall.naturalWidth * scale);
   const H = Math.round(wall.naturalHeight * scale);
-  const foot = Math.max(56, Math.round(W * 0.05));
   const canvas = document.createElement('canvas');
   canvas.width = W;
-  canvas.height = H + foot;
+  canvas.height = H;
   const ctx = canvas.getContext('2d');
   if (!ctx) throw new Error('Canvas no disponible');
   ctx.drawImage(wall, 0, 0, W, H);
@@ -81,6 +80,20 @@ export async function renderMontage({ room, product, size, frame, wallCm, x, y }
   const inset = (p.border + p.mat) * k;
   ctx.drawImage(photo, sx, sy, sw, sh, left + inset, top + inset, p.photoW * k, p.photoH * k);
 
+  return withCaption(canvas, product, size, frame);
+}
+
+/** Suma al pie el nombre, la medida y el precio, y lo pasa a JPG. */
+export async function withCaption(scene: HTMLCanvasElement, product: Product, size: Size, frame: FrameId): Promise<Blob> {
+  const W = scene.width;
+  const H = scene.height;
+  const foot = Math.max(56, Math.round(W * 0.05));
+  const canvas = document.createElement('canvas');
+  canvas.width = W;
+  canvas.height = H + foot;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) throw new Error('Canvas no disponible');
+  ctx.drawImage(scene, 0, 0);
   await document.fonts.load('640 20px Archivo');
   ctx.fillStyle = '#75563b';
   ctx.fillRect(0, H, W, foot);

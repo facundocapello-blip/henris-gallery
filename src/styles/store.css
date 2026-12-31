@@ -145,31 +145,78 @@ h1:focus { outline: 0; }
 .room > div > img { width: 100%; height: 100%; object-fit: cover; }
 .room .cover, .sketch .cover { position: absolute; }
 
-/* Simulador */
-.wall { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(330px, 1fr); gap: clamp(20px, 3vw, 48px); align-items: start; }
-.wall-stage { position: relative; overflow: hidden; border-radius: var(--r); background: var(--niebla); }
-.wall-stage > img { width: 100%; user-select: none; }
+/* Simulador: blanco y negro con líneas finas, elegido por Facundo solo para esta sección */
+.wall-section { --negro: #181818; --borde: #c4c4c4; margin-top: clamp(40px, 4.6vw, 72px); padding-block: clamp(32px, 3.4vw, 54px); background: #fdfdfd; color: var(--negro); }
+.wall-section > h2 { font-weight: 565; font-stretch: 100%; letter-spacing: -.045em; }
+.wall { display: grid; grid-template-columns: minmax(0, 1fr) clamp(340px, 28vw, 450px); gap: clamp(26px, 3vw, 56px); align-items: start; }
+.wall button, .wall-more a { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; padding: 0 15px; border: 1px solid var(--borde); font-size: 15px; font-weight: 500; text-decoration: none; transition: background-color .15s; }
+.wall button:hover, .wall-more a:hover { background: #eee; }
+.wall button:disabled { opacity: .5; cursor: default; }
+.wall button[aria-pressed='true'], .wall .wall-main { border-color: var(--negro); background: var(--negro); color: #fdfdfd; }
+.wall .wall-main:hover { background: #343434; }
+.wall h3 { margin-bottom: 11px; font-size: 17px; font-weight: 600; letter-spacing: -.02em; }
+.wall h3 span, .wall .note { color: #5c5c5c; font-size: 14.5px; font-weight: 450; letter-spacing: 0; }
+.wall h3 span { margin-left: 4px; }
+.wall .icon { width: 19px; stroke-width: 1.7; }
+.wall-view { min-width: 0; }
+.wall-stage { position: relative; width: min(100%, calc(var(--ar) * 76vh)); margin: 0 auto; aspect-ratio: var(--ar); overflow: hidden; background: #eee; }
+.wall-stage > img { width: 100%; height: 100%; user-select: none; }
+.wall-3d { position: absolute; inset: 0; visibility: hidden; pointer-events: none; }
+.wall-3d.is-on { visibility: visible; }
+.wall-3d canvas { display: block; width: 100%; height: 100%; }
 .wall-piece { position: absolute; transform: translate(-50%, -50%); cursor: grab; touch-action: none; user-select: none; }
+.wall-piece.is-3d { transform: none; }
 .wall-piece:active { cursor: grabbing; }
 .wall-piece .cover { width: 100%; height: 100%; }
 .ruler { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .ruler line { stroke: #fff; stroke-width: 4; filter: drop-shadow(0 0 2px #000); }
-.ruler-dot { position: absolute; width: 44px; height: 44px; transform: translate(-50%, -50%); touch-action: none; cursor: grab; }
-.ruler-dot::after { content: ''; position: absolute; inset: 9px; border: 4px solid #fff; border-radius: 50%; background: var(--madera); box-shadow: 0 0 0 1.5px rgba(0, 0, 0, .5); }
-.measure { display: grid; gap: 10px; margin-top: 14px; padding: 18px; border-radius: var(--r); background: var(--niebla); }
-.measure .chip { background: var(--papel); }
-.measure .chip[aria-pressed='true'] { background: var(--madera); }
+.wall .ruler-dot { position: absolute; width: 44px; height: 44px; min-height: 0; padding: 0; border: 0; background: none; transform: translate(-50%, -50%); touch-action: none; cursor: grab; }
+.ruler-dot::after { content: ''; position: absolute; inset: 9px; border: 4px solid #fff; border-radius: 50%; background: var(--negro); box-shadow: 0 0 0 1.5px rgba(0, 0, 0, .5); }
+.measure { display: grid; gap: 12px; margin-top: 14px; padding: 18px; border: 1px solid var(--borde); }
 .measure .fields { margin-top: 0; }
-.wall-controls { display: grid; grid-template-columns: minmax(0, 1fr); gap: 22px; min-width: 0; }
-.wall-controls h3, .framing-form h3, .product-info h2 { margin-bottom: 10px; }
-.wall-picks { display: flex; gap: 12px; margin: -6px; padding: 6px 6px 12px; overflow-x: auto; scrollbar-width: thin; }
-.wall-picks .thumb { flex: 0 0 64px; height: 64px; }
-.wall-actions { display: flex; flex-wrap: wrap; gap: 10px; }
-.sizes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
-.sizes .chip { justify-content: center; padding: 0 4px; }
-.range { display: grid; gap: 8px; }
+.measure .field input { min-height: 46px; border: 1px solid #767676; border-radius: 0; background: #fff; }
+.wall-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.wall-facts { display: flex; justify-content: space-between; gap: 12px; padding: 12px 0; color: #5c5c5c; font-size: 14.5px; }
+.wall-facts span { display: flex; align-items: center; gap: 7px; }
+.wall-tools { display: flex; align-items: center; gap: clamp(16px, 2.2vw, 36px); padding: 14px 0; border-top: 1px solid #dedede; }
+.wall-light, .wall-light > div, .wall-tilt { display: flex; align-items: center; font-size: 15px; font-weight: 550; }
+.wall-light, .wall-tilt { gap: 12px; }
+.wall-light button { padding: 0 12px; }
+.wall-light button + button { margin-left: -1px; }
+.wall-light button[aria-pressed='true'] { z-index: 1; }
+.wall-tilt { flex: 1; min-width: 0; }
+.wall-tilt button { padding: 0 13px; white-space: nowrap; }
+.wall input[type='range'] { flex: 1; width: 100%; min-width: 0; height: 44px; margin: 0; appearance: none; background: none; cursor: pointer; }
+.wall input[type='range']::-webkit-slider-runnable-track { height: 3px; background: var(--borde); }
+.wall input[type='range']::-moz-range-track { height: 3px; background: var(--borde); }
+.wall input[type='range']::-webkit-slider-thumb { width: 20px; height: 20px; margin-top: -8.5px; appearance: none; border-radius: 50%; background: var(--negro); }
+.wall input[type='range']::-moz-range-thumb { width: 20px; height: 20px; border: 0; border-radius: 50%; background: var(--negro); }
+.wall-room { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 22px; padding-top: 14px; border-top: 1px solid #dedede; }
+.wall-room .note { margin: 0; }
+.wall-room .range { flex: 1 1 260px; }
+.range { display: grid; gap: 2px; font-size: 15px; }
 .range span { display: flex; justify-content: space-between; gap: 12px; }
-.range input { width: 100%; height: 40px; margin: 0; accent-color: var(--madera); }
+.wall-panel { display: grid; grid-template-columns: minmax(0, 1fr); gap: clamp(18px, 2.6vh, 28px); min-width: 0; }
+.wall-picks { position: relative; display: grid; grid-template-rows: repeat(2, 76px); grid-auto-columns: 84px; grid-auto-flow: column; gap: 10px; padding-bottom: 12px; overflow-x: auto; scrollbar-width: thin; }
+.wall button.wall-thumb { min-height: 0; padding: 0; border: 0; background: none; }
+.wall-thumb { position: relative; display: block; width: 100%; height: 100%; }
+.wall-thumb .cover, .wall-thumb canvas { display: block; width: 100%; height: 100%; }
+.wall-tick { display: none; position: absolute; top: 4px; right: 4px; padding: 3px; background: var(--negro); color: #fdfdfd; }
+.wall .wall-tick .icon { display: block; width: 15px; stroke-width: 2.8; }
+.wall [aria-pressed='true'] .wall-tick { display: block; }
+.wall button.wall-thumb[aria-pressed='true']::after, [aria-pressed='true'] > .wall-thumb::after { content: ''; position: absolute; inset: 0; border: 2px solid var(--negro); box-shadow: inset 0 0 0 2px #fdfdfd; }
+.wall-picks .wall-thumb:focus-visible { outline-offset: -3px; }
+.wall-frames { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.wall .wall-frames button { flex-direction: column; gap: 7px; padding: 0; border: 0; background: none; color: inherit; font-size: 14.5px; font-weight: 430; line-height: 1.2; justify-content: flex-start; text-align: center; }
+.wall .wall-frames button[aria-pressed='true'] { font-weight: 620; }
+.wall-frames .wall-thumb { height: 56px; box-shadow: inset 0 0 0 1px var(--borde); }
+.wall-sizes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.wall-sizes button { padding: 0; }
+.wall-buy { display: grid; gap: 14px; padding-top: 18px; border-top: 1px solid #dedede; }
+.wall-buy p { display: flex; align-items: center; justify-content: space-between; font-size: 17px; font-weight: 550; }
+.wall-buy strong { font-size: 32px; font-weight: 600; line-height: 1.1; letter-spacing: -.035em; }
+.wall .wall-buy .wall-main { min-height: 56px; font-size: 17px; font-weight: 550; }
+.wall-more { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: -8px; }
 .price strong { display: block; font-size: 38px; font-weight: 660; letter-spacing: -.02em; line-height: 1.1; }
 
 /* Enmarcado */
@@ -249,7 +296,8 @@ main { padding-bottom: clamp(48px, 5vw, 84px); }
   .themes { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 @media (max-width: 1000px) {
-  .wall, .framing, .product, .store { grid-template-columns: minmax(0, 1fr); }
+  .wall { grid-template-columns: minmax(0, 1fr); }
+  .framing, .product, .store { grid-template-columns: minmax(0, 1fr); }
   .framing > img { max-height: 340px; }
   .product-media { display: contents; }
   .scale { order: 1; }
@@ -276,6 +324,18 @@ main { padding-bottom: clamp(48px, 5vw, 84px); }
   .card .tile { font-size: 8px; }
   .card strong { font-size: 20px; }
   .card .btn { padding: 0 16px; font-size: 15.5px; }
+  .wall-stage { width: min(calc(100% + var(--lado) * 2), calc(var(--ar) * 76vh)); max-width: none; margin-inline: calc(var(--lado) * -1); }
+  .wall-light button { width: 46px; padding: 0; }
+  .wall-light button span, .wall-tilt button span { display: none; }
+  .wall-tilt { position: relative; }
+  .wall-tilt label { position: absolute; top: -5px; left: 1px; font-size: 13px; }
+  .wall-tilt button { width: 46px; padding: 0; }
+  .wall-picks { grid-template-rows: 76px; }
+  .wall-buy { position: sticky; bottom: 0; z-index: 4; grid-template-columns: auto minmax(0, 1fr); align-items: center; margin-inline: calc(var(--lado) * -1); padding: 10px 76px max(10px, env(safe-area-inset-bottom)) var(--lado); background: #fdfdfd; }
+  .wall-buy p { display: grid; font-size: 13px; }
+  .wall-buy strong { font-size: 22px; }
+  .wall .wall-buy .wall-main { min-height: 50px; padding: 0 8px; font-size: 15.5px; }
+  .wall-more { margin-top: 0; }
   .ideas, .scale { grid-template-columns: minmax(0, 1fr); }
   .stage { height: 96vw; font-size: 16px; }
   .frames { gap: 8px; }
