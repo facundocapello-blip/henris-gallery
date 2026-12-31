@@ -4,9 +4,9 @@
 - Fecha: 2026-12-30 · Herramienta: Claude Code (Opus 5.6)
 - Carpeta oficial: `C:\Users\fcapello\work\proyectos\Henris`
 - Repositorio GitHub: https://github.com/facundocapello-blip/henris-gallery · Rama de trabajo: `main`
-- Commit base: `493b075` (todo en commits locales desde `8bcf627`, SIN push: falta OK de Facundo)
+- Commit base: `bf45462` (todo en commits locales desde `8bcf627`, SIN push: falta OK de Facundo)
 - Estable / rollback: tag `estable-20261229` (`f67428e`) en GitHub · respaldo portátil local `Henris-Gallery.html` (V2, `f7eacf9`) intacto
-- Publicado: nada nuevo.
+- Publicado: https://facundocapello-blip.github.io/henris-gallery/ (rama `gh-pages`, `6b55ff8`, 2026-12-30) muestra todavía la versión vieja de Antigravity.
 - En curso: nada a medias. Facundo eligió **Lino** y falta que mire la tienda terminada.
 - Sin commitear: `prueba-simulador/` (es del chat del simulador 3D, no tocar)
 - Decisiones de Facundo vigentes:
@@ -30,7 +30,7 @@
   - Las muestras HTML (`Variantes-*.html`, `Variante-D-Henris.html`) todavía cargan las fotos desde henrisgallery.com. La tienda no: usa copias propias.
   - No hay cobro en línea: el pedido se cierra por WhatsApp.
 - Pendiente / Próxima tarea inmediata:
-  1. OK de Facundo para el push. Revisar antes la rama remota `gh-pages`, que tuvo actividad reciente.
+  1. OK de Facundo para subir `main` a GitHub y publicar la tienda nueva en `gh-pages` (contenido de `dist/` más `.nojekyll`); después comprobar que la página responde 200 y la consola está limpia.
   2. Mati confirma: tarifas del enmarcado a medida (vienen del cotizador anterior, nadie las validó; la página las muestra como estimadas), maderas y colores de marco, papel de algodón de 310 g (lo dicen las historias), prueba en pared sin cargo, plazos y presupuesto de anuncios.
   3. Elegir el simulador 3D: se compara en el otro chat (`prueba-simulador/`). La tienda usa el simulador anterior adaptado.
   4. Sumar más productos: la tienda real tiene 830.
