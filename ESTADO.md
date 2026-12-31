@@ -4,11 +4,11 @@
 - Fecha: 2026-12-31 · Herramienta: Claude Code (Opus 5.6)
 - Carpeta oficial: `C:\Users\fcapello\work\proyectos\Henris`
 - Repositorio GitHub: https://github.com/facundocapello-blip/henris-gallery · Rama de trabajo: `main`
-- Commit base: `30d4058` (local, **sin subir**; GitHub está en `d0fbb91`)
+- Commit base: `30d4058` (subido a GitHub el 2026-12-31 con OK de Facundo)
 - Estable / rollback: tag `estable-20261229` (`f67428e`) en GitHub · respaldo portátil local `Henris-Gallery.html` (V2, `f7eacf9`) intacto
-- Publicado: https://facundocapello-blip.github.io/henris-gallery/ (rama `gh-pages`, `0675316`, 2026-12-31) muestra la **tienda nueva en Lino**. Versión anterior: `6b55ff8`.
+- Publicado: https://facundocapello-blip.github.io/henris-gallery/ (rama `gh-pages`, `b52f207`, 2026-12-31) muestra la **tienda nueva en Lino con el simulador 3D**. Versión anterior: `0675316`.
 - Cómo publicar: `npm run build` y subir a `gh-pages` solo lo que usa la tienda (`index.html`, `favicon.svg`, `assets/`, `fonts/archivo.woff2`, `images/cuadros/`, logo, `ambiente-*.webp`, `mesa-marcos.webp`, `pared-vacia-consola.webp`) más `.nojekyll`; `dist/` trae además imágenes viejas sin uso.
-- En curso: simulador 3D unido a `main` en local (2026-12-31, con OK de Facundo). **No está publicado:** falta su OK para subirlo. Falta que Facundo y Mati miren la tienda publicada.
+- En curso: nada a medias. Simulador 3D publicado el 2026-12-31 con OK de Facundo. Falta que Facundo y Mati miren la tienda publicada.
 - Sin commitear: `prueba-simulador/` (es del chat del simulador 3D, no tocar)
 - Decisiones de Facundo vigentes:
   - **La letra serif fina de Antigravity queda descartada en todo** (web e Instagram). Sus colores crema sí pueden volver. Los videos y las fotos sí se usan.
@@ -35,5 +35,5 @@
 - Pendiente / Próxima tarea inmediata:
   1. Probar la página publicada en un teléfono real y mostrársela a Mati.
   2. Mati confirma: tarifas del enmarcado a medida (vienen del cotizador anterior, nadie las validó; la página las muestra como estimadas), maderas y colores de marco, papel de algodón de 310 g (lo dicen las historias), prueba en pared sin cargo, plazos y presupuesto de anuncios.
-  3. Publicar el simulador 3D cuando Facundo dé el OK (código en `src/lib/wall3d.ts`, `src/lib/wood.ts` y `WallTester.tsx`). Pruebas: 22 controles OK en 1440 y 390 px, abre en WebKit, el resto de la tienda idéntico al publicado. Una vez no cargó el 3D a 1920 px y no se repitió en 6 intentos. Falta un teléfono real.
+  3. Probar el simulador 3D publicado en un teléfono real (código en `src/lib/wall3d.ts`, `src/lib/wood.ts` y `WallTester.tsx`). Pruebas: 22 controles OK en 1440 y 390 px, también en la página pública, abre en WebKit, el resto de la tienda idéntico al publicado. Una vez no cargó el 3D a 1920 px y no se repitió en 6 intentos.
   4. Sumar más productos: la tienda real tiene 830.
