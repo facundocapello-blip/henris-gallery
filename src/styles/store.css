@@ -293,6 +293,8 @@ main { padding-bottom: clamp(48px, 5vw, 84px); }
 .total b { font-size: 26px; font-weight: 660; }
 
 @media (max-width: 1180px) {
+  .wall-tools { flex-wrap: wrap; row-gap: 8px; }
+  .wall-tilt { flex-basis: 320px; }
   .themes { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 @media (max-width: 1000px) {
@@ -327,7 +329,8 @@ main { padding-bottom: clamp(48px, 5vw, 84px); }
   .wall-stage { width: min(calc(100% + var(--lado) * 2), calc(var(--ar) * 76vh)); max-width: none; margin-inline: calc(var(--lado) * -1); }
   .wall-light button { width: 46px; padding: 0; }
   .wall-light button span, .wall-tilt button span { display: none; }
-  .wall-tilt { position: relative; }
+  .wall-tools { flex-wrap: nowrap; }
+  .wall-tilt { position: relative; flex-basis: 0; }
   .wall-tilt label { position: absolute; top: -5px; left: 1px; font-size: 13px; }
   .wall-tilt button { width: 46px; padding: 0; }
   .wall-picks { grid-template-rows: 76px; }
