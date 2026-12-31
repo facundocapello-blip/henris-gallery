@@ -1,13 +1,14 @@
 # ESTADO — HENRIS GALLERY WEB (henrisgallery.com)
 
 ## Continuidad (bloque de traspaso — se reescribe en cada sesión, ver `docs/PROTOCOLO-IA.md`)
-- Fecha: 2026-12-30 · Herramienta: Claude Code (Opus 5.6)
+- Fecha: 2026-12-31 · Herramienta: Claude Code (Opus 5.6)
 - Carpeta oficial: `C:\Users\fcapello\work\proyectos\Henris`
 - Repositorio GitHub: https://github.com/facundocapello-blip/henris-gallery · Rama de trabajo: `main`
-- Commit base: `bf45462` (todo en commits locales desde `8bcf627`, SIN push: falta OK de Facundo)
+- Commit base: `48b7f06` (subido a GitHub el 2026-12-31 con OK de Facundo)
 - Estable / rollback: tag `estable-20261229` (`f67428e`) en GitHub · respaldo portátil local `Henris-Gallery.html` (V2, `f7eacf9`) intacto
-- Publicado: https://facundocapello-blip.github.io/henris-gallery/ (rama `gh-pages`, `6b55ff8`, 2026-12-30) muestra todavía la versión vieja de Antigravity.
-- En curso: nada a medias. Facundo eligió **Lino** y falta que mire la tienda terminada.
+- Publicado: https://facundocapello-blip.github.io/henris-gallery/ (rama `gh-pages`, `0675316`, 2026-12-31) muestra la **tienda nueva en Lino**. Versión anterior: `6b55ff8`.
+- Cómo publicar: `npm run build` y subir a `gh-pages` solo lo que usa la tienda (`index.html`, `favicon.svg`, `assets/`, `fonts/archivo.woff2`, `images/cuadros/`, logo, `ambiente-*.webp`, `mesa-marcos.webp`, `pared-vacia-consola.webp`) más `.nojekyll`; `dist/` trae además imágenes viejas sin uso.
+- En curso: nada a medias. Falta que Facundo y Mati miren la tienda publicada.
 - Sin commitear: `prueba-simulador/` (es del chat del simulador 3D, no tocar)
 - Decisiones de Facundo vigentes:
   - **La letra serif fina de Antigravity queda descartada en todo** (web e Instagram). Sus colores crema sí pueden volver. Los videos y las fotos sí se usan.
@@ -25,12 +26,12 @@
   - **Tienda nueva en `src/`** (reemplaza los componentes de Antigravity): portada con cuadros en la pared, 8 temas, 44 cuadros reales, buscador, filtros, medidas y marcos con precio, ficha con dibujo a escala, carrito al costado y pedido por WhatsApp, simulador de pared, enmarcado a medida, local y preguntas.
   - Presentación `Propuesta-Instagram-Henris.html` e historias `propuesta-ig/v2/` en Lino (originales intactos; script `propuesta-ig/render_v2.mjs`).
   - Muestras descartadas o de referencia: `Variantes-Henris.html`, `Variante-D-Henris.html`, `Variantes-Suaves-Henris.html`.
-- Pruebas reales (Edge, 1440 y 390 px): 39 controles OK en cada tamaño (portada, precios, filtros, búsqueda, ficha, atrás/adelante, recarga, carrito, mensaje de WhatsApp, simulador con foto y escala, enmarcado), sin errores de consola ni desborde. `npm run build` OK. Las 44 fotos cargan desde el proyecto, sin pedidos a otros sitios y sin bordes blancos; «Descargar imagen» del simulador probada con la pared de ejemplo y con una foto subida. Versión final: portada visible en 0,9 a 1,9 s en esta PC. Presentación: copiado y 3 reels OK. No se probó en un teléfono real.
+- Pruebas reales (Edge, 1440 y 390 px): 39 controles OK en cada tamaño (portada, precios, filtros, búsqueda, ficha, atrás/adelante, recarga, carrito, mensaje de WhatsApp, simulador con foto y escala, enmarcado), sin errores de consola ni desborde. `npm run build` OK. Las 44 fotos cargan desde el proyecto, sin pedidos a otros sitios y sin bordes blancos; «Descargar imagen» del simulador probada con la pared de ejemplo y con una foto subida. Versión final: portada visible en 0,9 a 1,9 s en esta PC. Presentación: copiado y 3 reels OK. Página publicada (2026-12-31): los mismos 39 controles OK en cada tamaño, 98 archivos responden 200, consola limpia. No se probó en un teléfono real.
 - Límites conocidos:
   - Las muestras HTML (`Variantes-*.html`, `Variante-D-Henris.html`) todavía cargan las fotos desde henrisgallery.com. La tienda no: usa copias propias.
   - No hay cobro en línea: el pedido se cierra por WhatsApp.
 - Pendiente / Próxima tarea inmediata:
-  1. OK de Facundo para subir `main` a GitHub y publicar la tienda nueva en `gh-pages` (contenido de `dist/` más `.nojekyll`); después comprobar que la página responde 200 y la consola está limpia.
+  1. Probar la página publicada en un teléfono real y mostrársela a Mati.
   2. Mati confirma: tarifas del enmarcado a medida (vienen del cotizador anterior, nadie las validó; la página las muestra como estimadas), maderas y colores de marco, papel de algodón de 310 g (lo dicen las historias), prueba en pared sin cargo, plazos y presupuesto de anuncios.
   3. Elegir el simulador 3D: se compara en el otro chat (`prueba-simulador/`). La tienda usa el simulador anterior adaptado.
   4. Sumar más productos: la tienda real tiene 830.
