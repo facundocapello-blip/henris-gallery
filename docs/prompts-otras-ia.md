@@ -17,6 +17,7 @@ Misma cámara y misma luz que la imagen adjunta.
 ```
 
 ## 2. Video corto para Instagram (Flow / Veo, Kling, Runway)
+Opcional: ya hay uno hecho con la portada real, `propuesta-ig/reels/reel-04-luz-portada.mp4`.
 Adjuntar una captura de la portada sin botones o una foto de ambiente con cuadro.
 
 ```
@@ -44,9 +45,9 @@ No propongas cambiar la paleta (lino y madera) ni la letra Archivo. No propongas
 ## 4. Revisión de código (Codex, Antigravity)
 
 ```
-Proyecto: C:\Users\fcapello\work\proyectos\Henris, rama portada-nueva.
+Proyecto: C:\Users\fcapello\work\proyectos\Henris, rama main.
 Leé AGENTS.md y el bloque Continuidad de ESTADO.md antes de empezar.
-Compará la rama con main y buscá errores reales en src/components/Hero.tsx, src/components/Header.tsx, src/lib/travel.ts y src/styles/store.css.
+Buscá errores reales en src/components/Hero.tsx, src/components/Header.tsx, src/lib/travel.ts y src/styles/store.css.
 Probá en 390, 820, 1366 y 1920 px: elegir foto, marco, medida y luz; agregar al carrito; abrir una ficha y volver; menú y búsqueda en celular; todo con teclado.
 Entregá solo una lista de errores con los pasos para repetirlos. No cambies archivos, no publiques y no subas nada.
 ```

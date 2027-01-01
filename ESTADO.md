@@ -4,16 +4,17 @@
 - Fecha: 2027-01-01 · Herramienta: Claude Code (Opus 5.6)
 - Carpeta oficial: `C:\Users\fcapello\work\proyectos\Henris`
 - Repositorio GitHub: https://github.com/facundocapello-blip/henris-gallery · Rama de trabajo: `main`
-- Commit base: `30d4058` (subido a GitHub el 2026-12-31 con OK de Facundo)
+- Commit base: `4ef46df` en `origin/main` (2027-01-01, con OK de Facundo). La carpeta oficial puede estar atrás: hacer `git pull --ff-only` en `main` antes de trabajar.
 - Estable / rollback: tag `estable-20261229` (`f67428e`) en GitHub · respaldo portátil local `Henris-Gallery.html` (V2, `f7eacf9`) intacto
-- Publicado: https://facundocapello-blip.github.io/henris-gallery/ (rama `gh-pages`, `b52f207`, 2026-12-31) muestra la **tienda nueva en Lino con el simulador 3D**. Versión anterior: `0675316`.
+- Publicado: https://facundocapello-blip.github.io/henris-gallery/ (rama `gh-pages`, `3912f19`, 2027-01-01) muestra la **tienda en Lino con la portada nueva y el simulador 3D**. Versión anterior: `b52f207`.
 - Cómo publicar: `npm run build` y subir a `gh-pages` solo lo que usa la tienda (`index.html`, `favicon.svg`, `assets/`, `fonts/archivo.woff2`, `images/cuadros/`, logo, `ambiente-*.webp`, `mesa-marcos.webp`, `pared-vacia-consola.webp`) más `.nojekyll`; `dist/` trae además imágenes viejas sin uso.
-- En curso: **portada nueva en la rama local `portada-nueva`** (carpeta `.claude/worktrees/portada-nueva`), sin subir ni publicar. Falta que Facundo la mire y dé el OK para unirla a `main` y publicar.
+- Portada nueva: unida a `main` y publicada el 2027-01-01 con OK de Facundo.
   - Pared a pantalla completa (`Hero.tsx`): se elige foto, marco, medida y luz (mañana a noche) y se agrega al carrito. El cuadro va a escala; solo se ofrecen las medidas que entran en la pared.
   - Encabezado transparente sobre la pared, con menú y búsqueda desplegables en celular; temas en letra grande; grilla con cuadros de ancho doble; el cuadro viaja de la lista a la ficha (`src/lib/travel.ts`).
-  - Pruebas sobre la versión compilada: 35 controles OK (uso en 1440 y 390 px, encuadre de 320 a 2560 px), sin errores ni pedidos externos. En desarrollo, el menú no bajó a «El local» 2 veces; no se encontró la causa y no se repitió en 16 intentos (8 en la versión compilada). Sin probar en un teléfono real.
+  - Pruebas en la página pública: 60 controles OK (uso, teclado y menú en 1440 y 390 px; encuadre de 320 a 2560 px), 99 archivos responden 200, consola limpia. El menú que a veces no llegaba a «El local»: el recorrido animado cargaba el simulador 3D al pasar y llegaba tarde o corrido; ahora salta directo (`App.tsx`). Con varias pruebas a la vez la portada se traba al cargar; en una PC lenta la ficha puede tardar en abrir. Sin probar en un teléfono real.
+  - Video para Instagram sacado de la portada: `propuesta-ig/reels/reel-04-luz-portada.mp4` (1080×1920, 9 s, sin audio; fuera de Git). Sin publicar en Instagram.
   - Prompts para otras IA y mensaje para Mati: `docs/prompts-otras-ia.md`. Datos de producto: `PRODUCT.md`.
-- Publicación anterior: simulador 3D publicado el 2026-12-31 con OK de Facundo. Falta que Facundo y Mati miren la tienda publicada.
+- Falta que Facundo y Mati miren la tienda publicada.
 - Sin commitear: `prueba-simulador/` (es del chat del simulador 3D, no tocar)
 - Decisiones de Facundo vigentes:
   - **La letra serif fina de Antigravity queda descartada en todo** (web e Instagram). Sus colores crema sí pueden volver. Los videos y las fotos sí se usan.
