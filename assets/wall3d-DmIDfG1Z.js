@@ -1,4 +1,4 @@
-import{W as Ta,w as Il}from"./index-Ci7Jkyt-.js";/**
+import{W as Ta,w as Il}from"./index-CDVQAA8b.js";/**
  * @license
  * Copyright 2010-2026 Three.js Authors
  * SPDX-License-Identifier: MIT
