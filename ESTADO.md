@@ -14,6 +14,11 @@
   - Pruebas en la página pública: 60 controles OK (uso, teclado y menú en 1440 y 390 px; encuadre de 320 a 2560 px), 99 archivos responden 200, consola limpia. El menú que a veces no llegaba a «El local»: el recorrido animado cargaba el simulador 3D al pasar y llegaba tarde o corrido; ahora salta directo (`App.tsx`). Con varias pruebas a la vez la portada se traba al cargar; en una PC lenta la ficha puede tardar en abrir. Sin probar en un teléfono real.
   - Video para Instagram sacado de la portada: `propuesta-ig/reels/reel-04-luz-portada.mp4` (1080×1920, 9 s, sin audio; fuera de Git). Sin publicar en Instagram.
   - Prompts para otras IA y mensaje para Mati: `docs/prompts-otras-ia.md`. Datos de producto: `PRODUCT.md`.
+- **Sin publicar ni subir (2027-01-01):** mejoras con lo que devolvieron otras IA, en commits locales de `main`.
+  - Codex marcó 6 errores en la portada; los 6 se reprodujeron en el navegador y están corregidos: la medida elegida cambiaba sola (y el precio) al achicar la ventana, el teclado salía del menú del celular, la portada se reiniciaba al volver de una ficha, el título pisaba el cuadro a 820 px, el encabezado tapaba «Probalo en tu pared» y el logo no cerraba el menú.
+  - Portada con cuatro ambientes (recibidor, living, dormitorio, comedor): `public/images/pared-*.webp`, hechos con ChatGPT. El ancho en cm de cada pared es una estimación por el tamaño del mueble. Junto al precio se lee el marco y la medida elegidos.
+  - Crítica de ChatGPT sin aplicar, falta que Facundo decida: temas en letra más chica con fotos más grandes, lista con menos aire y fotos más grandes, título más chico, y fotos reales del taller.
+  - Al publicar, sumar `images/pared-living.webp`, `pared-dormitorio.webp` y `pared-comedor.webp` a la lista de archivos.
 - Falta que Facundo y Mati miren la tienda publicada.
 - Sin commitear: `prueba-simulador/` (es del chat del simulador 3D, no tocar)
 - Decisiones de Facundo vigentes:
