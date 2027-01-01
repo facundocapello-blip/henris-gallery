@@ -29,10 +29,21 @@ export const Header: React.FC<Props> = ({ query, cartCount, onQuery, onSubmitQue
   useEffect(() => {
     if (panel === 'menu') nav.current?.querySelector('button')?.focus();
   }, [panel]);
+  // Tocar fuera del encabezado, o su fondo oscuro, cierra lo desplegado
+  const top = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (!panel) return;
+    const close = (e: MouseEvent) => {
+      if (e.target === top.current || !top.current?.contains(e.target as Node)) setPanel(null);
+    };
+    document.addEventListener('click', close);
+    return () => document.removeEventListener('click', close);
+  }, [panel]);
   const toggle = (next: 'search' | 'menu') => setPanel(panel === next ? null : next);
 
   return (
     <header
+      ref={top}
       className="top"
       data-panel={panel ?? undefined}
       onKeyDown={(e) => {
@@ -44,7 +55,6 @@ export const Header: React.FC<Props> = ({ query, cartCount, onQuery, onSubmitQue
         // Si el teclado sale del encabezado, lo desplegado se cierra
         if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) setPanel(null);
       }}
-      onClick={(e) => e.target === e.currentTarget && setPanel(null)}
     >
       <button
         type="button"

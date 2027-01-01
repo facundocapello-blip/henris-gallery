@@ -78,12 +78,20 @@ h1:focus { outline: 0; }
 /* Fotos y cuadros */
 .crop, .cover { position: relative; display: block; overflow: hidden; }
 .crop img, .cover img { position: absolute; max-width: none; }
-.framed { display: flow-root; background: #a67c52; box-shadow: .5em .7em 1.3em rgba(40, 30, 20, .3); }
-.framed > span { display: block; margin: 3.4%; background: #fff; }
+/* Marco: madera fotografiada con ingletes, y encima la sombra que la varilla deja sobre el paspartú y la foto */
+.framed { position: relative; display: flow-root; container-type: inline-size; background: #fbfaf6; box-shadow: 0 .1em .2em rgba(40, 30, 20, .4), .3em .5em .8em rgba(40, 30, 20, .2), .9em 1.5em 2.4em rgba(40, 30, 20, .2); }
+.framed > span { display: block; margin: 3.4%; }
 .framed.is-portrait > span { margin: 4.4%; }
 .framed.has-mat > span { padding: 8%; }
-.framed-negro { background: #141414; }
-.framed-blanco { background: #fafafa; outline: 1px solid #d2d2d2; outline-offset: -1px; }
+.framed.has-mat .crop { box-shadow: 0 0 0 max(1px, .3cqw) #fffefa, max(-1px, -.2cqw) max(-1px, -.2cqw) 0 max(1.5px, .45cqw) rgba(84, 70, 50, .3); }
+.framed::before, .framed::after { content: ''; position: absolute; inset: 0; pointer-events: none; }
+.framed::before { --cara: 3.4cqw; z-index: 1; border: var(--cara) solid transparent; border-image: url(/images/marcos/marco-madera.webp) 80 stretch; }
+.framed::after { inset: 3.4cqw; box-shadow: inset .5cqw .8cqw 1.3cqw rgba(36, 26, 16, .34), inset 0 0 .5cqw rgba(36, 26, 16, .3); }
+.framed.is-portrait::before { --cara: 4.4cqw; }
+.framed.is-portrait::after { inset: 4.4cqw; }
+.framed-negro::before { border-image-source: url(/images/marcos/marco-negro.webp); }
+.framed-blanco::before { border-image-source: url(/images/marcos/marco-blanco.webp); }
+.framed-lamina::before, .framed-lamina::after { content: none; }
 .framed-lamina { background: none; box-shadow: .15em .25em .7em rgba(40, 30, 20, .3); }
 .framed.framed-lamina > span { margin: 0; padding: 0; }
 .tile { display: grid; place-items: center; width: 100%; aspect-ratio: 1; border-radius: var(--r); background: var(--niebla); font-size: 12px; }
@@ -128,6 +136,8 @@ h1:focus { outline: 0; }
   transition: width .6s var(--sale), height .6s var(--sale), padding .6s var(--sale), border-color .35s, background-color .35s;
 }
 .hero-piece .cover { width: 100%; height: 100%; animation: revela .7s var(--sale); }
+.hero-piece.has-mat .cover { box-shadow: 0 0 0 1.5px #fffefa, -1px -1px 0 2px rgba(84, 70, 50, .3); }
+.hero-piece.is-framed::after { content: ''; position: absolute; inset: 0; box-shadow: inset 3px 5px 8px rgba(36, 26, 16, .34), inset 0 0 3px rgba(36, 26, 16, .3); pointer-events: none; }
 @keyframes revela { from { filter: blur(14px) brightness(1.25); } }
 .hero-dusk, .hero-night, .hero-lamp { position: absolute; inset: 0; pointer-events: none; }
 .hero-dusk { background: linear-gradient(100deg, #ffb55e, #d9713a 75%); mix-blend-mode: soft-light; opacity: calc(var(--dusk) * .85); }
@@ -272,7 +282,8 @@ h1:focus { outline: 0; }
 .wall-picks { position: relative; display: grid; grid-template-rows: repeat(2, 76px); grid-auto-columns: 84px; grid-auto-flow: column; gap: 10px; padding-bottom: 12px; overflow-x: auto; scrollbar-width: thin; }
 .wall button.wall-thumb { min-height: 0; padding: 0; border: 0; background: none; }
 .wall-thumb { position: relative; display: block; width: 100%; height: 100%; }
-.wall-thumb .cover, .wall-thumb canvas { display: block; width: 100%; height: 100%; }
+.wall-thumb .cover, .board { display: block; width: 100%; height: 100%; }
+.board { background: var(--niebla) center / 190px; }
 .wall-tick { display: none; position: absolute; top: 4px; right: 4px; padding: 3px; background: var(--negro); color: #fdfdfd; }
 .wall .wall-tick .icon { display: block; width: 15px; stroke-width: 2.8; }
 .wall [aria-pressed='true'] .wall-tick { display: block; }
@@ -319,10 +330,11 @@ main { padding-bottom: clamp(48px, 5vw, 84px); }
 .footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 32px; padding: 26px var(--lado) 96px; border-top: 1px solid var(--linea); }
 .footer a { display: inline-flex; align-items: center; min-height: 44px; }
 .footer p { display: flex; flex-wrap: wrap; gap: 8px 24px; }
-.wa { position: fixed; right: 18px; bottom: 18px; z-index: 5; display: flex; align-items: center; gap: 9px; min-height: 50px; padding: 0 20px; border-radius: 99px; background: var(--tinta); color: #fff; font-weight: 640; text-decoration: none; box-shadow: 0 8px 22px -8px rgba(40, 30, 20, .6); }
+/* A la izquierda: los botones de compra están siempre a la derecha */
+.wa { position: fixed; left: 18px; bottom: 18px; z-index: 5; display: flex; align-items: center; gap: 9px; min-height: 50px; padding: 0 20px; border-radius: 99px; background: var(--tinta); color: #fff; font-weight: 640; text-decoration: none; box-shadow: 0 8px 22px -8px rgba(40, 30, 20, .6); }
 .wa { transition: translate .5s var(--sale), background-color .2s; }
 .wa:hover { background: var(--madera-2); }
-[data-portada] .wa { translate: 0 90px; visibility: hidden; }
+[data-portada] .wa, [data-simulador] .wa { translate: 0 90px; visibility: hidden; }
 
 /* Página del cuadro */
 .back { margin: 4px var(--lado); }
@@ -437,6 +449,8 @@ main { padding-bottom: clamp(48px, 5vw, 84px); }
   .facts { display: grid; }
   .options .chips { flex-wrap: nowrap; max-width: calc(100vw - var(--lado) * 2); overflow-x: auto; scrollbar-width: none; }
   .grid { column-gap: 14px; }
+  .filters .chips { flex-wrap: nowrap; margin-inline: calc(var(--lado) * -1); padding: 3px var(--lado); overflow-x: auto; scrollbar-width: none; }
+  .filters .chip { white-space: nowrap; }
   .card .tile { font-size: 8px; }
   .card strong { align-self: center; font-size: 19px; letter-spacing: -.02em; }
   .themes > div { flex-basis: 100%; }

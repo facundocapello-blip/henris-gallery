@@ -16,7 +16,7 @@ import {
 import { trackEvent } from '../lib/tracking';
 import type { LightId, Wall3D } from '../lib/wall3d';
 import { pieceLayout, renderMontage, withCaption } from '../lib/wallExport';
-import { WoodId, woodCanvas } from '../lib/wood';
+import { boardSrc, frameSrc } from '../lib/wood';
 import { Cover } from './Photo';
 
 const SAMPLE = { src: './images/pared-vacia-consola.webp', wallCm: 305, y: 34, aspect: 1.5 };
@@ -48,15 +48,6 @@ const Tick = () => (
   </span>
 );
 
-/** Muestra de la madera, con la misma veta que usa el cuadro. */
-const Wood: React.FC<{ id: WoodId; draw: boolean }> = ({ id, draw }) => {
-  const ref = useRef<HTMLCanvasElement>(null);
-  useEffect(() => {
-    if (draw) ref.current?.getContext('2d')?.drawImage(woodCanvas(id), 100, 40, 520, 260, 0, 0, 360, 180);
-  }, [id, draw]);
-  return <canvas ref={ref} width={360} height={180} aria-hidden="true" style={{ background: findFrame(id)?.color ?? undefined }} />;
-};
-
 interface Props {
   product: Product;
   size: Size;
@@ -87,6 +78,7 @@ export const WallTester: React.FC<Props> = ({ product, size, frame, onProduct, o
   const [view, setView] = useState<'espera' | '3d' | 'plano'>('espera');
   const [light, setLight] = useState<LightId>('izquierda');
   const [tilt, setTilt] = useState(0);
+  const [toned, setToned] = useState(true);
   const room = useRef<HTMLImageElement>(null);
   const host = useRef<HTMLDivElement>(null);
   const piece = useRef<HTMLDivElement>(null);
@@ -100,6 +92,17 @@ export const WallTester: React.FC<Props> = ({ product, size, frame, onProduct, o
     const observer = new ResizeObserver(([entry]) => setStageW(entry.contentRect.width));
     observer.observe(stage.current);
     return () => observer.disconnect();
+  }, []);
+  // Mientras se usa el simulador se esconde el WhatsApp flotante: acá está «Pedir ayuda»
+  useEffect(() => {
+    if (!stage.current) return;
+    const root = document.documentElement;
+    const observer = new IntersectionObserver(([entry]) => root.toggleAttribute('data-simulador', entry.isIntersecting), { rootMargin: '-25% 0px' });
+    observer.observe(stage.current);
+    return () => {
+      observer.disconnect();
+      root.removeAttribute('data-simulador');
+    };
   }, []);
   useEffect(() => () => void (photo && URL.revokeObjectURL(photo)), [photo]);
 
@@ -151,6 +154,7 @@ export const WallTester: React.FC<Props> = ({ product, size, frame, onProduct, o
   useEffect(() => engine?.setScale(wallCm, aspect), [engine, wallCm, aspect]);
   useEffect(() => engine?.setLight(light), [engine, light]);
   useEffect(() => engine?.setTilt(tilt), [engine, tilt]);
+  useEffect(() => engine?.setTone(toned), [engine, toned]);
   useEffect(() => engine?.setHidden(measuring), [engine, measuring]);
   useEffect(() => {
     engine?.setPosition(points.piece.x, points.piece.y);
@@ -376,7 +380,10 @@ export const WallTester: React.FC<Props> = ({ product, size, frame, onProduct, o
                       width: w * k,
                       height: h * k,
                       background: layout.mat ? '#fff' : (color ?? undefined),
-                      border: color ? `${Math.max(1.5, layout.border * k)}px solid ${color}` : undefined,
+                      borderWidth: color ? Math.max(1.5, layout.border * k) : 0,
+                      borderStyle: 'solid',
+                      borderColor: color ?? undefined,
+                      borderImage: frame === 'lamina' ? undefined : `url(${frameSrc(frame)}) 80 stretch`,
                       padding: layout.mat * k,
                       boxShadow: `${1.4 * k}px ${2 * k}px ${4 * k}px rgba(20,18,15,.34)`,
                       opacity: measuring ? 0.45 : 1,
@@ -490,6 +497,11 @@ export const WallTester: React.FC<Props> = ({ product, size, frame, onProduct, o
                       <button type="button" onClick={() => setMeasuring(true)}>
                         Medir con un mueble
                       </button>
+                      {is3d && (
+                        <button type="button" aria-pressed={toned} onClick={() => setToned(!toned)}>
+                          Igualar con la luz de mi foto
+                        </button>
+                      )}
                       <button type="button" onClick={reset}>
                         Quitar
                       </button>
@@ -552,7 +564,7 @@ export const WallTester: React.FC<Props> = ({ product, size, frame, onProduct, o
               {FRAMES.map((f) => (
                 <button key={f.id} type="button" aria-pressed={f.id === frame} onClick={() => onFrame(f.id)}>
                   <span className="wall-thumb">
-                    {f.id === 'lamina' ? <Cover product={product} ratio={1.6} /> : <Wood id={f.id} draw={near} />}
+                    {f.id === 'lamina' ? <Cover product={product} ratio={1.6} /> : <span className="board" style={near ? { backgroundImage: `url(${boardSrc(f.id)})` } : undefined} />}
                     <Tick />
                   </span>
                   {f.label.replace('Marco ', '').replace(/^./, (c) => c.toUpperCase())}

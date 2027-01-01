@@ -1,3 +1,4 @@
+import { FRAME_SLICE, frameSrc } from './wood';
 import { FrameId, Product, Size, dimensions, findFrame, money, photoSrc, priceOf } from '../data/catalog';
 
 /** Medidas del cuadro en cm, compartidas entre la pantalla y la imagen exportada. */
@@ -34,7 +35,11 @@ interface MontageParams {
 
 /** Arma un JPG con la pared y el cuadro a escala. Funciona porque las fotos se sirven desde el mismo sitio. */
 export async function renderMontage({ room, product, size, frame, wallCm, x, y }: MontageParams): Promise<Blob> {
-  const [wall, photo] = await Promise.all([loadImage(room), loadImage(photoSrc(product, 768))]);
+  const [wall, photo, moulding] = await Promise.all([
+    loadImage(room),
+    loadImage(photoSrc(product, 768)),
+    frame === 'lamina' ? null : loadImage(frameSrc(frame)),
+  ]);
   const scale = Math.min(1, 1600 / wall.naturalWidth);
   const W = Math.round(wall.naturalWidth * scale);
   const H = Math.round(wall.naturalHeight * scale);
@@ -79,6 +84,18 @@ export async function renderMontage({ room, product, size, frame, wallCm, x, y }
   }
   const inset = (p.border + p.mat) * k;
   ctx.drawImage(photo, sx, sy, sw, sh, left + inset, top + inset, p.photoW * k, p.photoH * k);
+
+  if (moulding) {
+    // Marco en nueve partes: las esquinas quedan enteras y las varillas se estiran
+    const S = moulding.naturalWidth;
+    const from = [0, FRAME_SLICE, S - FRAME_SLICE, S];
+    const xs = [0, b, p.w * k - b, p.w * k];
+    const ys = [0, b, p.h * k - b, p.h * k];
+    for (let i = 0; i < 3; i++)
+      for (let j = 0; j < 3; j++)
+        if (i !== 1 || j !== 1)
+          ctx.drawImage(moulding, from[i], from[j], from[i + 1] - from[i], from[j + 1] - from[j], left + xs[i], top + ys[j], xs[i + 1] - xs[i], ys[j + 1] - ys[j]);
+  }
 
   return withCaption(canvas, product, size, frame);
 }

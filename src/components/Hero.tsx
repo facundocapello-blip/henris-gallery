@@ -13,6 +13,7 @@ import {
   priceOf,
 } from '../data/catalog';
 import { pieceLayout } from '../lib/wallExport';
+import { boardSrc, frameSrc } from '../lib/wood';
 import { Cover } from './Photo';
 
 const PICKS = ['sunrise-in-greece', 'locked-out', 'porsche-9ii-iv', 'diego-maradona-iii', 'gustavo-cerati', 'balloon']
@@ -156,7 +157,7 @@ export const Hero: React.FC<Props> = ({ onOpen, onAdd }) => {
         <button
           ref={piece}
           type="button"
-          className="hero-piece"
+          className={`hero-piece${frame === 'lamina' ? '' : ' is-framed'}${mat ? ' has-mat' : ''}`}
           aria-label={`Ver la ficha de ${product.title}`}
           onClick={() => onOpen(product, piece.current, size, frame)}
           style={{
@@ -165,6 +166,7 @@ export const Hero: React.FC<Props> = ({ onOpen, onAdd }) => {
             padding: mat,
             borderWidth: border,
             borderColor: color ?? 'transparent',
+            borderImage: frame === 'lamina' ? undefined : `url(${frameSrc(frame)}) 80 stretch`,
             background: mat ? '#fff' : color ?? undefined,
           }}
         >
@@ -242,7 +244,7 @@ export const Hero: React.FC<Props> = ({ onOpen, onAdd }) => {
               title={f.label}
               onClick={() => setFrame(f.id)}
             >
-              <i style={{ background: f.color ?? undefined }} className={f.color ? '' : 'is-print'} />
+              <i style={f.id === 'lamina' ? undefined : { background: `${f.color} url(${boardSrc(f.id)}) center / 120px` }} className={f.color ? '' : 'is-print'} />
             </button>
           ))}
         </div>

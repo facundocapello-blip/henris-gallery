@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { FrameId } from '../data/catalog';
-import { WOODS, woodCanvas } from './wood';
+import { ROUGHNESS, WoodId, boardSrc } from './wood';
 
 /** Cuadro en 3D sobre la foto de una pared. Todo está en centímetros. */
 export type LightId = 'izquierda' | 'arriba' | 'derecha';
@@ -39,6 +39,12 @@ const BEVEL = 0.34;
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 const within = (v: number, [a, b]: number[]) => (a > b ? (a + b) / 2 : clamp(v, a, b));
 
+// Lleva el cuadro a la luz de la foto: color, brillo, negros y la zona de la pared donde está colgado
+const TONE = `uniform vec3 uTinte; uniform float uNegro,uTono,uMedia; uniform sampler2D uZona; uniform vec2 uSala;
+vec3 entona(vec3 c,vec2 w){ float z=texture2D(uZona,w/uSala+.5).r; vec3 t=uTinte*sqrt(clamp(z*z/uMedia,.45,1.4));
+ vec3 o=min(c*t,1.)*(1.-uNegro)+uNegro*uTinte; o+=(fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))-.5)*.02*o;
+ return mix(c,o,uTono); }
+`;
 const CLIP_V = '#include <clipping_planes_pars_vertex>\n';
 const CLIP_F = '#include <clipping_planes_pars_fragment>\n';
 const VERT = `${CLIP_V}varying vec3 vL; varying vec2 vU; varying vec3 vW; varying vec3 vN;
@@ -50,24 +56,24 @@ void main(){ vL=position; vU=uv; vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz;
 const INNER = `uniform vec3 uLuz; uniform vec2 uMed; uniform float uHay;
 float llega(vec2 p,float prof){ vec2 q=p+uLuz.xy/max(uLuz.z,.25)*prof; float s=.3+prof*.45; vec2 d=clamp((uMed-abs(q))/s+.5,0.,1.); return mix(1.,d.x*d.y,uHay); }
 float rincon(vec2 p){ vec2 d=uMed-abs(p); return 1.-.16*exp(-min(d.x,d.y)/1.1); }`;
-const MAT_F = `${CLIP_F}${INNER}varying vec3 vL; varying vec3 vN;
+const MAT_F = `${CLIP_F}${TONE}${INNER}varying vec3 vL; varying vec3 vN; varying vec3 vW;
 void main(){
  #include <clipping_planes_fragment>
  float l=mix(.7,1.,llega(vL.xy,${(2.9 - MAT_Z).toFixed(2)}))*rincon(vL.xy);
  float n=dot(normalize(vN),uLuz); l*=vN.z>.99?(.93+.07*smoothstep(.1,.7,n)):(.74+.36*clamp(n,0.,1.));
- gl_FragColor=vec4(vec3(.86,.84,.8)*l,1.);
+ gl_FragColor=vec4(entona(vec3(.86,.84,.8)*l,vW.xy),1.);
  #include <colorspace_fragment>
 }`;
-const PHOTO_F = `${CLIP_F}${INNER}varying vec3 vL; varying vec2 vU; uniform sampler2D uMapa; uniform vec4 uRec;
+const PHOTO_F = `${CLIP_F}${TONE}${INNER}varying vec3 vL; varying vec3 vW; varying vec2 vU; uniform sampler2D uMapa; uniform vec4 uRec;
 void main(){
  #include <clipping_planes_fragment>
  vec3 c=texture2D(uMapa,(vU-.5)*uRec.zw+uRec.xy).rgb;
  c*=mix(.8,1.,llega(vL.xy,${(2.9 - PHOTO_Z).toFixed(2)}))*(.92+.05*smoothstep(.1,.6,uLuz.z));
- gl_FragColor=vec4(c,1.);
+ gl_FragColor=vec4(entona(c,vW.xy),1.);
  #include <colorspace_fragment>
 }`;
 // Vidrio: refleja una ventana ubicada del lado de la luz
-const GLASS_F = `${CLIP_F}varying vec3 vL; varying vec3 vW; varying vec3 vN; uniform vec3 uSol; uniform vec2 uMed;
+const GLASS_F = `${CLIP_F}uniform vec3 uTinte; uniform float uTono; varying vec3 vL; varying vec3 vW; varying vec3 vN; uniform vec3 uSol; uniform vec2 uMed;
 float caja(vec2 p,vec2 m,float s){ vec2 d=smoothstep(m+s,m-s,abs(p)); return d.x*d.y; }
 void main(){
  #include <clipping_planes_fragment>
@@ -78,7 +84,7 @@ void main(){
  float F=.05+.95*pow(1.-clamp(dot(-v,n),0.,1.),5.);
  vec2 u=vL.xy/uMed; float d=dot(u,normalize(uSol.xy));
  float velo=smoothstep(.15,1.35,d)*.085, franja=smoothstep(.16,.0,abs(d-.62+u.x*u.y*.05))*.03;
- gl_FragColor=vec4(vec3(1.,.985,.96)*(ven*(.16+F)+velo+franja+F*.12),1.);
+ gl_FragColor=vec4(vec3(1.,.985,.96)*(ven*(.16+F)+velo+franja+F*.12)*mix(vec3(1.),uTinte,uTono),1.);
 }`;
 // Sombra en la pared: rayos desde cada punto hacia una luz ancha
 const SHADOW_F = `varying vec2 vP; uniform mat4 uInv; uniform vec3 uCajA,uCajB; uniform float uCorte; uniform vec3 uSol; uniform vec2 uRayos;
@@ -133,7 +139,7 @@ function frameGeometry(w: number, h: number, face: number) {
         const [x, y, z, r] = v[j];
         pos.push(...turn(x, y), z);
         nor.push(nx, ny, (t1 - t0) / d);
-        uv.push(x / 64 + side * 0.37 + 0.11, r / 9 + side * 0.29);
+        uv.push(x / 42 + side * 0.37 + 0.11, r / 12 + side * 0.29);
       }
       run += d;
     }
@@ -194,9 +200,12 @@ export function createWall3D({ host, reduced, onBounds, onLost }: Options) {
     t.needsUpdate = true;
     return t;
   };
-  const woods = Object.fromEntries(
-    (Object.keys(WOODS) as (keyof typeof WOODS)[]).map((id) => [id, texture(woodCanvas(id), true)]),
-  ) as Record<keyof typeof WOODS, THREE.Texture>;
+  const woods = new Map<WoodId, Promise<THREE.Texture>>();
+  const wood = (id: WoodId) => {
+    const saved = woods.get(id) ?? loadImage(boardSrc(id)).then((img) => texture(img, true));
+    woods.set(id, saved);
+    return saved;
+  };
   // Se guardan las últimas fotos vistas; las demás se liberan
   const photos = new Map<string, THREE.Texture>();
   const photoTexture = async (src: string) => {
@@ -226,29 +235,91 @@ export function createWall3D({ host, reduced, onBounds, onLost }: Options) {
 
   const uSol = { value: new THREE.Vector3(...LIGHTS.izquierda).normalize() };
   const uLuz = { value: new THREE.Vector3() };
+  const tone = {
+    uTinte: { value: new THREE.Vector3(1, 1, 1) },
+    uNegro: { value: 0 },
+    uMedia: { value: 1 },
+    uTono: { value: 0 },
+    uSala: { value: new THREE.Vector2(room.w, room.h) },
+    uZona: { value: new THREE.Texture() },
+  };
+
+  /** Mide la luz de la foto de la pared. */
+  function readTone(source: HTMLCanvasElement) {
+    const shrink = (from: HTMLCanvasElement, w: number, h: number) => {
+      const c = document.createElement('canvas');
+      c.width = w;
+      c.height = h;
+      const x = c.getContext('2d', { willReadFrequently: true })!;
+      x.imageSmoothingQuality = 'high';
+      x.drawImage(from, 0, 0, w, h);
+      return c;
+    };
+    const small = shrink(shrink(source, 192, 128), 48, 32);
+    const px = small.getContext('2d')!.getImageData(0, 0, 48, 32).data;
+    const linear = (v: number) => (v / 255) ** 2.2;
+    const lights: number[] = [];
+    const cast = [0, 0, 0];
+    for (let i = 0; i < px.length; i += 4) {
+      const rgb = [linear(px[i]), linear(px[i + 1]), linear(px[i + 2])];
+      lights.push(rgb[0] * 0.2126 + rgb[1] * 0.7152 + rgb[2] * 0.0722);
+      // Pesan más las zonas claras, que son las que muestran el color de la luz
+      rgb.forEach((v, j) => (cast[j] += v ** 4));
+    }
+    const sorted = [...lights].sort((a, b) => a - b);
+    const at = (f: number) => sorted[Math.floor(f * (sorted.length - 1))];
+    const c = cast.map((v) => (v / lights.length) ** 0.25 + 1e-4);
+    const mean = c[0] * 0.2126 + c[1] * 0.7152 + c[2] * 0.0722;
+    const gain = clamp(at(0.97) ** 0.62, 0.2, 1);
+    // A medias: una pared de color no es lo mismo que una luz de color
+    tone.uTinte.value.fromArray(c.map((v) => gain * clamp(v / mean, 0.3, 2) ** 0.72));
+    tone.uNegro.value = clamp(at(0.02), 0, 0.03);
+    tone.uMedia.value = Math.max(0.004, at(0.5));
+    const zone = new Uint8Array(12 * 8 * 4);
+    for (let y = 0; y < 8; y++)
+      for (let x = 0; x < 12; x++) {
+        let sum = 0;
+        for (let j = 0; j < 16; j++) sum += lights[((7 - y) * 4 + (j >> 2)) * 48 + x * 4 + (j & 3)];
+        zone.fill(Math.round(Math.sqrt(sum / 16) * 255), (y * 12 + x) * 4, (y * 12 + x) * 4 + 4);
+      }
+    tone.uZona.value.dispose();
+    const t = new THREE.DataTexture(zone, 12, 8);
+    t.magFilter = t.minFilter = THREE.LinearFilter;
+    t.needsUpdate = true;
+    tone.uZona.value = t;
+  }
 
   interface Dressed extends PieceSpec {
     map: THREE.Texture;
+    board: THREE.Texture | null;
   }
   /** Medidas que se animan: ancho y alto totales, borde y passepartout. */
   type Dims = [w: number, h: number, border: number, mat: number];
 
+  const blank = texture(Object.assign(document.createElement('canvas'), { width: 1, height: 1 }));
   function createPiece() {
     const g = new THREE.Group();
     const plane = new THREE.Plane(new THREE.Vector3(1, 0, 0), FAR);
     const uMed = { value: new THREE.Vector2(1, 1) };
     const uHay = { value: 1 };
     const shared = { clipping: true, clippingPlanes: [plane] };
-    const frameM = new THREE.MeshStandardMaterial({ map: woods.madera, roughness: 0.6, clippingPlanes: [plane] });
+    const frameM = new THREE.MeshStandardMaterial({ map: blank, roughness: 0.6, clippingPlanes: [plane] });
+    frameM.onBeforeCompile = (s) => {
+      Object.assign(s.uniforms, tone);
+      s.fragmentShader = TONE + s.fragmentShader.replace(
+        '#include <opaque_fragment>',
+        '#include <opaque_fragment>\n gl_FragColor.rgb=entona(gl_FragColor.rgb,-vViewPosition.xy);',
+      );
+    };
     const matM = new THREE.ShaderMaterial({
       ...shared,
-      uniforms: { uLuz, uMed, uHay },
+      uniforms: { ...tone, uLuz, uMed, uHay },
       vertexShader: VERT.replace('vN=normalize(mat3(modelMatrix)*normal)', 'vN=normal'),
       fragmentShader: MAT_F,
     });
     const photoM = new THREE.ShaderMaterial({
       ...shared,
-      uniforms: { uLuz, uMed, uHay, uMapa: { value: null as THREE.Texture | null }, uRec: { value: new THREE.Vector4(0.5, 0.5, 1, 1) } },
+      uniforms: { ...tone, uLuz, uMed, uHay, uMapa: { value: null as THREE.Texture | null }, uRec: { value: new THREE.Vector4(0.5, 0.5, 1, 1) } },
       vertexShader: VERT,
       fragmentShader: PHOTO_F,
     });
@@ -257,7 +328,7 @@ export function createWall3D({ host, reduced, onBounds, onLost }: Options) {
       transparent: true,
       depthWrite: false,
       blending: THREE.AdditiveBlending,
-      uniforms: { uSol, uMed },
+      uniforms: { ...tone, uSol, uMed },
       vertexShader: VERT,
       fragmentShader: GLASS_F,
     });
@@ -309,8 +380,8 @@ export function createWall3D({ host, reduced, onBounds, onLost }: Options) {
         piece.spec = spec;
         photoM.uniforms.uMapa.value = spec.map;
         if (spec.frame !== 'lamina') {
-          frameM.map = woods[spec.frame];
-          frameM.roughness = WOODS[spec.frame].rough;
+          frameM.map = spec.board;
+          frameM.roughness = ROUGHNESS[spec.frame];
         }
         piece.fit();
       },
@@ -373,6 +444,7 @@ export function createWall3D({ host, reduced, onBounds, onLost }: Options) {
   let limY = [0, 0];
   let dims: Dims = [1, 1, 0, 0];
   let dimsTo: Dims = dims;
+  let toneTo = 1;
   let tilt = 0;
   let tiltTo = 0;
   let rx = 0;
@@ -517,6 +589,7 @@ export function createWall3D({ host, reduced, onBounds, onLost }: Options) {
     tilt = ease(tilt, tiltTo, 0.09, 0.02);
     rx = ease(rx, rxTo, 0.16, 0.0002);
     ry = ease(ry, ryTo, 0.16, 0.0002);
+    tone.uTono.value = ease(tone.uTono.value, toneTo, 0.14, 0.01);
     const s = uSol.value;
     s.set(ease(s.x, sunTo.x, 0.14, 0.002), ease(s.y, sunTo.y, 0.14, 0.002), ease(s.z, sunTo.z, 0.14, 0.002)).normalize();
     if (sweep) {
@@ -569,6 +642,7 @@ export function createWall3D({ host, reduced, onBounds, onLost }: Options) {
       c.width = Math.max(1, Math.round(img.naturalWidth * k));
       c.height = Math.max(1, Math.round(img.naturalHeight * k));
       c.getContext('2d')!.drawImage(img, 0, 0, c.width, c.height);
+      readTone(c);
       wallMat.map?.dispose();
       wallMat.map = texture(c);
       wallMat.needsUpdate = true;
@@ -576,6 +650,7 @@ export function createWall3D({ host, reduced, onBounds, onLost }: Options) {
     },
     setScale(cm: number, aspect: number) {
       Object.assign(room, { w: cm, h: cm / aspect, dist: Math.max(330, cm * 1.08) });
+      tone.uSala.value.set(room.w, room.h);
       wall.scale.set(room.w, room.h, 1);
       camera.fov = (Math.atan(room.h / 2 / room.dist) * 360) / Math.PI;
       camera.aspect = aspect;
@@ -585,10 +660,10 @@ export function createWall3D({ host, reduced, onBounds, onLost }: Options) {
     },
     async setPiece(spec: PieceSpec) {
       const mine = ++token;
-      const map = await photoTexture(spec.src);
+      const [map, board] = await Promise.all([photoTexture(spec.src), spec.frame === 'lamina' ? null : wood(spec.frame)]);
       if (!alive || mine !== token) return;
       endSweep();
-      const next: Dressed = { ...spec, map };
+      const next: Dressed = { ...spec, map, board };
       const first = !A.spec;
       const swap = !first && !reduced && !hidden && A.spec?.key !== spec.key;
       dimsTo = [spec.w, spec.h, spec.border, spec.mat];
@@ -609,6 +684,11 @@ export function createWall3D({ host, reduced, onBounds, onLost }: Options) {
     refresh: () => place(),
     setLight(id: LightId) {
       sunTo.set(...LIGHTS[id]).normalize();
+      ask();
+    },
+    /** Iguala el cuadro con la luz de la foto de la pared. */
+    setTone(on: boolean) {
+      toneTo = on ? 1 : 0;
       ask();
     },
     setTilt(degrees: number) {
@@ -675,7 +755,8 @@ export function createWall3D({ host, reduced, onBounds, onLost }: Options) {
         o.geometry.dispose();
         (o.material as THREE.Material).dispose();
       });
-      [...Object.values(woods), ...photos.values(), wallMat.map].forEach((t) => t?.dispose());
+      woods.forEach((w) => w.then((t) => t.dispose(), () => undefined));
+      [...photos.values(), wallMat.map, blank, tone.uZona.value].forEach((t) => t?.dispose());
       renderer.dispose();
       renderer.forceContextLoss();
       canvas.remove();
