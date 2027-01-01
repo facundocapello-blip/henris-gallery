@@ -102,7 +102,8 @@ export const App: React.FC = () => {
 
   useEffect(() => {
     if (!target || product) return;
-    document.getElementById(target)?.scrollIntoView();
+    // Directo: un recorrido animado de miles de píxeles cargaba el simulador al pasar y llegaba tarde o corrido
+    document.getElementById(target)?.scrollIntoView({ behavior: 'instant' });
     setTarget(null);
   }, [target, product]);
 
