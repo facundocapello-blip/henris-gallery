@@ -17,7 +17,7 @@
 - **Mejoras con lo que devolvieron otras IA, publicadas el 2027-01-01 con OK de Facundo.** En la página pública: 102 archivos responden 200, consola limpia, compra desde la portada, menú y los cuatro ambientes OK en 1440 y 390 px. Sin probar en un teléfono real.
   - Codex marcó 6 errores en la portada; los 6 se reprodujeron en el navegador y están corregidos: la medida elegida cambiaba sola (y el precio) al achicar la ventana, el teclado salía del menú del celular, la portada se reiniciaba al volver de una ficha, el título pisaba el cuadro a 820 px, el encabezado tapaba «Probalo en tu pared» y el logo no cerraba el menú.
   - Portada con cuatro ambientes (recibidor, living, dormitorio, comedor): `public/images/pared-*.webp`, hechos con ChatGPT. El ancho en cm de cada pared es una estimación por el tamaño del mueble. Junto al precio se lee el marco y la medida elegidos.
-  - Crítica de ChatGPT sin aplicar, falta que Facundo decida: temas en letra más chica con fotos más grandes, lista con menos aire y fotos más grandes, título más chico, y fotos reales del taller.
+  - Crítica de ChatGPT: temas con fotos grandes y letra chica, y lista con cuadros más grandes y menos aire, **hechos en un commit local sin publicar: falta que Facundo los mire y dé el OK**. Probado en 1440 y 390 px (los 8 temas, agregar, ficha) y de 320 a 1920 px sin desborde. Sin decidir: título de portada más chico. Falta pedirle a Mati fotos reales del taller.
 - Falta que Facundo y Mati miren la tienda publicada.
 - Sin commitear: `prueba-simulador/` (es del chat del simulador 3D, no tocar)
 - Decisiones de Facundo vigentes:

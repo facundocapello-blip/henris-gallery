@@ -6,7 +6,6 @@ import {
   Product,
   SIZES,
   Size,
-  THEMES,
   Theme,
   findProduct,
   isPortrait,
@@ -20,16 +19,25 @@ import { Cover, Framed } from './Photo';
 const PAGE = 12;
 /** Lugares de ancho doble: con 12 cuadros cierran cuatro filas justas. */
 const WIDE = new Set([0, 5, 6, 11]);
-const THEME_COVER: Record<Theme, string> = {
-  Mar: 'sunrise-in-greece',
-  Ciudades: 'sport-park-welcome',
-  Animales: 'king',
-  Autos: 'porsche-9ii-iv',
-  Deportes: 'diego-maradona-iii',
-  Música: 'gustavo-cerati',
-  Minimalistas: 'biking-home',
-  Naturaleza: 'yulong-river',
-};
+/** Temas de a pares, con la foto y su proporción: cada fila llena el ancho con fotos del mismo alto. */
+const THEME_PAIRS: { theme: Theme; cover: string; ratio: number }[][] = [
+  [
+    { theme: 'Mar', cover: 'sunrise-in-greece', ratio: 1.5 },
+    { theme: 'Deportes', cover: 'diego-maradona-iii', ratio: 0.82 },
+  ],
+  [
+    { theme: 'Autos', cover: 'porsche-9ii-iv', ratio: 1.5 },
+    { theme: 'Música', cover: 'gustavo-cerati', ratio: 0.9 },
+  ],
+  [
+    { theme: 'Animales', cover: 'king', ratio: 0.82 },
+    { theme: 'Ciudades', cover: 'sport-park-welcome', ratio: 1.5 },
+  ],
+  [
+    { theme: 'Minimalistas', cover: 'biking-home', ratio: 1.1 },
+    { theme: 'Naturaleza', cover: 'yulong-river', ratio: 1.3 },
+  ],
+];
 
 interface CardProps {
   product: Product;
@@ -112,11 +120,15 @@ export const Catalog: React.FC<Props> = ({ theme, query, size, frame, onTheme, o
       <section className="section section-themes" aria-labelledby="themes-title">
         <h2 id="themes-title">¿Qué te gusta?</h2>
         <div className="themes">
-          {THEMES.map((t) => (
-            <button key={t} type="button" aria-pressed={t === theme} onClick={() => onTheme(t === theme ? null : t)}>
-              <Cover product={findProduct(THEME_COVER[t]) ?? PRODUCTS[0]} />
-              {t}
-            </button>
+          {THEME_PAIRS.map((pair) => (
+            <div key={pair[0].theme} style={{ flexGrow: pair[0].ratio + pair[1].ratio }}>
+              {pair.map(({ theme: t, cover, ratio }) => (
+                <button key={t} type="button" style={{ flexGrow: ratio }} aria-pressed={t === theme} onClick={() => onTheme(t === theme ? null : t)}>
+                  <Cover product={findProduct(cover) ?? PRODUCTS[0]} ratio={ratio} px={768} style={{ aspectRatio: ratio }} />
+                  {t}
+                </button>
+              ))}
+            </div>
           ))}
         </div>
       </section>
