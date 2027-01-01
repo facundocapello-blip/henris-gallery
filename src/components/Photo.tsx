@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { FrameId, Product, Size, dimensions, findFrame, isPortrait, photoSrc } from '../data/catalog';
 
 /* Las fotos de la tienda vienen centradas sobre un cuadrado blanco: acá se recorta ese margen. */
@@ -48,14 +48,55 @@ interface FramedProps {
   px?: 400 | 768;
   alt?: string;
   eager?: boolean;
+  /** Al pasar de lámina a cuadro, las varillas llegan de los costados. */
+  assemble?: boolean;
 }
 
+/** Las cuatro varillas del marco, sueltas, para poder armarlo. */
+export const Mouldings: React.FC = () => (
+  <span className="mouldings" aria-hidden="true">
+    <i />
+    <i />
+    <i />
+    <i />
+  </span>
+);
+
+/** Verdadero desde el primer cambio de valor: así nada se anima al cargar. */
+export const useChanged = (value: unknown) => {
+  const first = useRef(value);
+  const changed = useRef(false);
+  if (first.current !== value) changed.current = true;
+  return changed.current;
+};
+
+/** Verdadero mientras el marco se arma: solo al pasar de lámina a cuadro y si está a la vista, para no trabar el celular. */
+const useAssembly = (frame: FrameId, on?: boolean) => {
+  const el = useRef<HTMLSpanElement>(null);
+  const last = useRef(frame);
+  const [building, setBuilding] = useState(false);
+  useLayoutEffect(() => {
+    const from = last.current;
+    last.current = frame;
+    if (!on || from === frame) return;
+    const box = el.current?.getBoundingClientRect();
+    setBuilding(from === 'lamina' && !!box && box.bottom > 0 && box.top < innerHeight);
+  }, [frame, on]);
+  useEffect(() => {
+    if (!building) return;
+    const t = setTimeout(() => setBuilding(false), 400);
+    return () => clearTimeout(t);
+  }, [building]);
+  return { el, building: building && frame !== 'lamina' };
+};
+
 /** Cuadro armado: marco, paspartú si la medida lo lleva y foto entera. */
-export const Framed: React.FC<FramedProps> = ({ product, frame, size, px = 400, alt = product.title, eager }) => {
+export const Framed: React.FC<FramedProps> = ({ product, frame, size, px = 400, alt = product.title, eager, assemble }) => {
   const { l, t, w, h } = inner(product);
   const portrait = isPortrait(product);
+  const { el, building } = useAssembly(frame, assemble);
   return (
-    <span className={`framed framed-${frame}${portrait ? ' is-portrait' : ''}${size.mat ? ' has-mat' : ''}`}>
+    <span ref={el} className={`framed framed-${frame}${building ? ' has-mouldings is-moving' : ''}${portrait ? ' is-portrait' : ''}${size.mat ? ' has-mat' : ''}`}>
       <span>
         <span className="crop" style={{ aspectRatio: `${w} / ${h}` }}>
           <img
@@ -67,6 +108,7 @@ export const Framed: React.FC<FramedProps> = ({ product, frame, size, px = 400, 
           />
         </span>
       </span>
+      {building && <Mouldings />}
     </span>
   );
 };

@@ -4,7 +4,6 @@ import {
   INSTALLMENTS,
   PRODUCTS,
   Product,
-  SIZES,
   Size,
   Theme,
   findProduct,
@@ -14,6 +13,7 @@ import {
   plain,
   priceOf,
 } from '../data/catalog';
+import { AddButton, Picker } from './Keys';
 import { Cover, Framed } from './Photo';
 
 const PAGE = 12;
@@ -44,7 +44,7 @@ interface CardProps {
   size: Size;
   frame: FrameId;
   onOpen: (p: Product, from?: Element | null) => void;
-  onAdd: (p: Product) => void;
+  onAdd: (p: Product, from?: Element | null) => void;
   wide?: boolean;
 }
 
@@ -53,7 +53,7 @@ export const ProductCard: React.FC<CardProps> = ({ product, size, frame, onOpen,
   return (
     <article className={wide ? 'card is-wide' : 'card'}>
       <button type="button" className="tile" onClick={(e) => onOpen(product, e.currentTarget.querySelector('.framed'))} aria-label={`Ver ${product.title}`}>
-        <Framed product={product} frame={frame} size={size} alt="" />
+        <Framed product={product} frame={frame} size={size} alt="" assemble />
       </button>
       <h3>{product.title}</h3>
       <p>{line(product)}</p>
@@ -61,9 +61,13 @@ export const ProductCard: React.FC<CardProps> = ({ product, size, frame, onOpen,
       <p>
         {INSTALLMENTS} cuotas de {money(price / INSTALLMENTS)}
       </p>
-      <button type="button" className="btn btn-line" onClick={() => onAdd(product)} aria-label={`Agregar ${product.title}`}>
-        Agregar
-      </button>
+      <AddButton
+        className="btn-dark"
+        label="Agregar"
+        done="Listo"
+        name={`Agregar ${product.title}`}
+        onAdd={(b) => onAdd(product, b.closest('.card')?.querySelector('.crop'))}
+      />
     </article>
   );
 };
@@ -78,7 +82,7 @@ interface Props {
   onFrame: (f: FrameId) => void;
   onClear: () => void;
   onOpen: (p: Product, from?: Element | null) => void;
-  onAdd: (p: Product) => void;
+  onAdd: (p: Product, from?: Element | null) => void;
 }
 
 export const Catalog: React.FC<Props> = ({ theme, query, size, frame, onTheme, onSize, onFrame, onClear, onOpen, onAdd }) => {
@@ -134,18 +138,8 @@ export const Catalog: React.FC<Props> = ({ theme, query, size, frame, onTheme, o
       </section>
 
       <section className="section" id="cuadros" aria-labelledby="catalog-title">
-        <div className="section-head">
-          <h2 id="catalog-title">{theme ?? 'Elegí tu cuadro'}</h2>
-          <div className="options">
-            <div className="chips" role="group" aria-label="Lámina o cuadro">
-              {toggle('Lámina sola', frame === 'lamina', () => onFrame('lamina'))}
-              {toggle('Con marco y vidrio', frame !== 'lamina', () => onFrame('madera'))}
-            </div>
-            <div className="chips" role="group" aria-label="Medida en centímetros">
-              {SIZES.map((s) => toggle(s.label, s.id === size.id, () => onSize(s)))}
-            </div>
-          </div>
-        </div>
+        <h2 id="catalog-title">{theme ?? 'Elegí tu cuadro'}</h2>
+        <Picker size={size} frame={frame} onSize={onSize} onFrame={onFrame} />
         <div className="filters">
           <div className="chips" role="group" aria-label="Filtrar">
             {toggle('Color', tone === 'color', () => setTone(tone === 'color' ? null : 'color'))}

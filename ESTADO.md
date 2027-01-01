@@ -22,7 +22,9 @@
   - Los marcos salen de una foto de roble hecha con ChatGPT (`herramientas/roble.jpg`): `python herramientas/marcos.py herramientas/roble.jpg` arma `public/images/marcos/` (tabla para el 3D, marco con ingletes para `border-image`). Es una madera genérica: falta que Mati confirme o mande fotos de sus varillas.
   - Simulador: «Igualar con la luz de mi foto» (`setTone` en `wall3d.ts`) mide color, brillo y negros de la foto y los aplica al cuadro; prendido de entrada, se puede apagar, entra en la descarga y nada sale del dispositivo. Sin 3D no está disponible. Probado con dos salas simuladas (fría y de noche), no con una foto de celular.
   - Revisión unslop: detector en 0; WhatsApp flotante a la izquierda y oculto en el simulador, para no tapar «Agregar al carrito».
-- **Botones y animaciones (2027-01-01): muestra con 3 estilos en `Botones-Henris.html`** (1 Riel, 2 Taller, 3 Letra). A Facundo los botones actuales le parecen «de medio pelo», sobre todo «Lámina sola / Con marco y vidrio» pegado a las medidas. La tienda no se tocó: falta que elija uno y recién ahí aplicarlo.
+- **Botones y animaciones «Taller» (2027-01-01): aplicados en toda la tienda, en `main` local, SIN publicar.** Facundo eligió el 2 de la muestra `Botones-Henris.html`.
+  - Lista con los pasos separados (cómo lo querés, color del marco, medida dibujada a proporción), botones como teclas, marco que se arma, precio que rueda, foto que vuela al carrito (`src/lib/fly.ts`) y carrito que entra y sale del costado. El simulador quedó igual.
+  - Probado en la versión compilada: 320 a 1920 px sin desborde ni textos cortados, compra, temas, teclado, movimiento reducido, simulador y descarga. Con CPU de celular lento, cambiar lámina/marco pausa 83 ms (la publicada, 50). Sin probar en un teléfono real.
 - Falta que Facundo y Mati miren la tienda publicada.
 - Sin commitear: `prueba-simulador/` (es del chat del simulador 3D, no tocar)
 - Decisiones de Facundo vigentes:

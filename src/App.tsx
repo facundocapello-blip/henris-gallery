@@ -21,6 +21,7 @@ import {
   findSize,
   priceOf,
 } from './data/catalog';
+import { fly } from './lib/fly';
 import { trackEvent } from './lib/tracking';
 import { travel } from './lib/travel';
 
@@ -133,14 +134,14 @@ export const App: React.FC = () => {
     setTarget(id);
   };
 
-  const add = (p: Product, s = size, f = frame) => {
+  const add = (p: Product, from?: Element | null, s = size, f = frame) => {
     setCart((items) => {
       const same = (i: CartItem) => i.id === p.id && i.size === s.id && i.frame === f;
       return items.some(same)
         ? items.map((i) => (same(i) ? { ...i, qty: i.qty + 1 } : i))
         : [...items, { id: p.id, size: s.id, frame: f, qty: 1 }];
     });
-    setCartOpen(true);
+    fly(from, () => setCartOpen(true));
     trackEvent('AddToCart', { content_ids: p.id, content_name: p.title, value: priceOf(s, f), currency: 'ARS' });
   };
 

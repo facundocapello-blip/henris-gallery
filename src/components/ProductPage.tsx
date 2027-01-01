@@ -7,7 +7,6 @@ import {
   INSTALLMENTS,
   PRODUCTS,
   Product,
-  SIZES,
   Size,
   line,
   money,
@@ -16,6 +15,7 @@ import {
 } from '../data/catalog';
 import { trackEvent } from '../lib/tracking';
 import { ProductCard } from './Catalog';
+import { AddButton, Price, SizeKeys } from './Keys';
 import { Framed, ScaleSketch } from './Photo';
 
 interface Props {
@@ -26,7 +26,7 @@ interface Props {
   onFrame: (f: FrameId) => void;
   onBack: () => void;
   onOpen: (p: Product, from?: Element | null) => void;
-  onAdd: (p: Product) => void;
+  onAdd: (p: Product, from?: Element | null) => void;
   onTryOnWall: () => void;
 }
 
@@ -35,6 +35,20 @@ export const ProductPage: React.FC<Props> = ({ product, size, frame, onSize, onF
   useEffect(() => {
     title.current?.focus({ preventScroll: true });
   }, [product.id]);
+
+  // En el celular el WhatsApp flotante taparía «Agregar al carrito»: se corre mientras el botón está a la vista
+  const info = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const buy = info.current?.querySelector('.btn-wide');
+    if (!buy) return;
+    const root = document.documentElement;
+    const observer = new IntersectionObserver(([entry]) => root.toggleAttribute('data-compra', entry.isIntersecting));
+    observer.observe(buy);
+    return () => {
+      observer.disconnect();
+      root.removeAttribute('data-compra');
+    };
+  }, []);
 
   const price = priceOf(size, frame);
   const related = [
@@ -50,7 +64,7 @@ export const ProductPage: React.FC<Props> = ({ product, size, frame, onSize, onF
       <div className="product">
         <div className="product-media">
           <div className="stage">
-            <Framed product={product} frame={frame} size={size} px={768} eager />
+            <Framed product={product} frame={frame} size={size} px={768} eager assemble />
           </div>
           <div className="scale">
             <div>
@@ -64,7 +78,7 @@ export const ProductPage: React.FC<Props> = ({ product, size, frame, onSize, onF
           </div>
         </div>
 
-        <div className="product-info">
+        <div className="product-info" ref={info}>
           <div>
             <h1 ref={title} tabIndex={-1}>
               {product.title}
@@ -79,7 +93,7 @@ export const ProductPage: React.FC<Props> = ({ product, size, frame, onSize, onF
             <h2>Marco</h2>
             <div className="frames" role="group" aria-label="Marco">
               {FRAMES.map((f) => (
-                <button key={f.id} type="button" aria-pressed={f.id === frame} onClick={() => onFrame(f.id)}>
+                <button key={f.id} type="button" className="chip" aria-pressed={f.id === frame} onClick={() => onFrame(f.id)}>
                   <span className="tile">
                     <Framed product={product} frame={f.id} size={size} alt="" />
                   </span>
@@ -92,13 +106,7 @@ export const ProductPage: React.FC<Props> = ({ product, size, frame, onSize, onF
 
           <div>
             <h2>Medida en centímetros</h2>
-            <div className="sizes" role="group" aria-label="Medida en centímetros">
-              {SIZES.map((s) => (
-                <button key={s.id} type="button" className="chip" aria-pressed={s.id === size.id} onClick={() => onSize(s)}>
-                  {s.label}
-                </button>
-              ))}
-            </div>
+            <SizeKeys size={size} onSize={onSize} />
             <p className="note">
               {size.mat && frame !== 'lamina' ? 'Esta medida viene con paspartú. ' : ''}
               ¿Necesitás otra?{' '}
@@ -114,7 +122,7 @@ export const ProductPage: React.FC<Props> = ({ product, size, frame, onSize, onF
           </div>
 
           <div className="price" aria-live="polite">
-            <strong>{money(price)}</strong>
+            <Price value={price} />
             <p>
               {INSTALLMENTS} cuotas sin interés de {money(price / INSTALLMENTS)}
             </p>
@@ -123,9 +131,7 @@ export const ProductPage: React.FC<Props> = ({ product, size, frame, onSize, onF
             </p>
           </div>
 
-          <button type="button" className="btn btn-wide" onClick={() => onAdd(product)}>
-            Agregar al carrito
-          </button>
+          <AddButton className="btn-wide" onAdd={() => onAdd(product, document.querySelector('.stage .crop'))} />
 
           <div className="faq">
             {FAQ.map((f, i) => (

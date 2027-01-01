@@ -13,8 +13,8 @@ import {
   priceOf,
 } from '../data/catalog';
 import { pieceLayout } from '../lib/wallExport';
-import { boardSrc, frameSrc } from '../lib/wood';
-import { Cover } from './Photo';
+import { AddButton, Corner, Price } from './Keys';
+import { Cover, Mouldings, useChanged } from './Photo';
 
 const PICKS = ['sunrise-in-greece', 'locked-out', 'porsche-9ii-iv', 'diego-maradona-iii', 'gustavo-cerati', 'balloon']
   .map(findProduct)
@@ -35,7 +35,7 @@ const ramp = (v: number, a: number, b: number) => Math.min(1, Math.max(0, (v - a
 
 interface Props {
   onOpen: (p: Product, from: Element | null, s: Size, f: FrameId) => void;
-  onAdd: (p: Product, s: Size, f: FrameId) => void;
+  onAdd: (p: Product, from: Element | null | undefined, s: Size, f: FrameId) => void;
 }
 
 export const Hero: React.FC<Props> = ({ onOpen, onAdd }) => {
@@ -133,7 +133,7 @@ export const Hero: React.FC<Props> = ({ onOpen, onAdd }) => {
   // Si la medida elegida no entra en esta pared, se achica el dibujo y no el pedido
   const k = Math.min(scale, maxH / art.h, maxW / art.w);
   const price = priceOf(size, frame);
-  const color = findFrame(frame)?.color;
+  const changed = useChanged(frame);
   const border = frame === 'lamina' ? 0 : Math.max(4, art.border * k);
   const mat = art.mat * k;
 
@@ -157,7 +157,7 @@ export const Hero: React.FC<Props> = ({ onOpen, onAdd }) => {
         <button
           ref={piece}
           type="button"
-          className={`hero-piece${frame === 'lamina' ? '' : ' is-framed'}${mat ? ' has-mat' : ''}`}
+          className={`hero-piece${frame === 'lamina' ? '' : ` is-framed tex-${frame}`}${mat ? ' has-mat' : ''}${changed ? ' is-moving' : ''}`}
           aria-label={`Ver la ficha de ${product.title}`}
           onClick={() => onOpen(product, piece.current, size, frame)}
           style={{
@@ -165,12 +165,11 @@ export const Hero: React.FC<Props> = ({ onOpen, onAdd }) => {
             height: art.h * k,
             padding: mat,
             borderWidth: border,
-            borderColor: color ?? 'transparent',
-            borderImage: frame === 'lamina' ? undefined : `url(${frameSrc(frame)}) 80 stretch`,
-            background: mat ? '#fff' : color ?? undefined,
-          }}
+            '--cara': `${border}px`,
+          } as React.CSSProperties}
         >
           <Cover key={product.id} product={product} ratio={(art.w * k - 2 * (border + mat)) / (art.h * k - 2 * (border + mat))} px={768} />
+          {frame !== 'lamina' && <Mouldings />}
         </button>
         <div className="hero-night" />
         <div className="hero-lamp" />
@@ -238,13 +237,13 @@ export const Hero: React.FC<Props> = ({ onOpen, onAdd }) => {
             <button
               key={f.id}
               type="button"
-              className="swatch"
+              className="chip swatch"
               aria-pressed={f.id === frame}
               aria-label={f.label}
               title={f.label}
               onClick={() => setFrame(f.id)}
             >
-              <i style={f.id === 'lamina' ? undefined : { background: `${f.color} url(${boardSrc(f.id)}) center / 120px` }} className={f.color ? '' : 'is-print'} />
+              <Corner frame={f.id} />
             </button>
           ))}
         </div>
@@ -261,14 +260,12 @@ export const Hero: React.FC<Props> = ({ onOpen, onAdd }) => {
             <span>
               {findFrame(frame)?.label}, {size.label} cm
             </span>
-            <strong>{money(price)}</strong>
+            <Price value={price} />
             <span>
               {INSTALLMENTS} cuotas de {money(price / INSTALLMENTS)}
             </span>
           </p>
-          <button type="button" className="btn" onClick={() => onAdd(product, size, frame)}>
-            Agregar al carrito
-          </button>
+          <AddButton onAdd={() => onAdd(product, piece.current?.querySelector('.cover'), size, frame)} />
         </div>
       </div>
     </section>
