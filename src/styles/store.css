@@ -136,7 +136,12 @@ h1:focus { outline: 0; }
 .hero-text { position: absolute; top: clamp(110px, 17vh, 190px); left: var(--lado); width: min(46%, 660px); transition: color .35s var(--sale); pointer-events: none; }
 .hero h1 { font-size: clamp(38px, 6.5vw, 96px); font-stretch: 100%; font-weight: 640; line-height: .96; letter-spacing: -.035em; max-width: 7.2em; }
 [data-noche] .hero-text { color: var(--papel); }
-.hero-light { position: absolute; left: var(--lado); bottom: 22px; display: flex; align-items: center; gap: 12px; width: 270px; padding: 0 16px; border-radius: 99px; background: var(--papel); }
+.hero-tools { position: absolute; left: var(--lado); bottom: 22px; display: flex; gap: 8px; }
+.hero-light, .hero-place { background: var(--papel); border-radius: 99px; }
+.hero-place { position: relative; }
+.hero-place select { height: 46px; padding: 0 42px 0 18px; border: 0; border-radius: 99px; appearance: none; background: none; color: var(--tinta); font: inherit; font-weight: 600; cursor: pointer; }
+.hero-place .icon { position: absolute; top: 13px; right: 15px; width: 20px; pointer-events: none; }
+.hero-light { display: flex; align-items: center; gap: 12px; width: 270px; padding: 0 16px; }
 .hero-light input { flex: 1; min-width: 0; height: 46px; margin: 0; appearance: none; background: none; cursor: grab; }
 .hero-light input:active { cursor: grabbing; }
 .hero-light input::-webkit-slider-runnable-track { height: 3px; border-radius: 3px; background: #a89c8b; }
@@ -205,7 +210,7 @@ h1:focus { outline: 0; }
 .room .cover, .sketch .cover { position: absolute; }
 
 /* Simulador: blanco y negro con líneas finas, elegido por Facundo solo para esta sección */
-.wall-section { --negro: #181818; --borde: #c4c4c4; margin-top: clamp(40px, 4.6vw, 72px); padding-block: clamp(32px, 3.4vw, 54px); background: #fdfdfd; color: var(--negro); }
+.wall-section { --negro: #181818; --borde: #c4c4c4; margin-top: clamp(40px, 4.6vw, 72px); padding-block: clamp(32px, 3.4vw, 54px); background: #fdfdfd; color: var(--negro); scroll-margin-top: 62px; }
 .wall-section > h2 { font-size: clamp(32px, 3.6vw, 54px); font-weight: 565; font-stretch: 100%; letter-spacing: -.045em; }
 .wall { display: grid; grid-template-columns: minmax(0, 1fr) clamp(340px, 28vw, 450px); gap: clamp(26px, 3vw, 56px); align-items: start; }
 .wall button, .wall-more a { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; padding: 0 15px; border: 1px solid var(--borde); font-size: 15px; font-weight: 500; text-decoration: none; transition: background-color .15s; }
@@ -392,7 +397,7 @@ main { padding-bottom: clamp(48px, 5vw, 84px); }
   .logo { justify-self: start; }
   .logo img { height: 40px; }
   .nav, .search { display: none; position: absolute; top: 100%; right: 0; left: 0; padding: 0 var(--lado); border-radius: 0; background: var(--papel); }
-  [data-panel]::after { content: ''; position: absolute; inset: 100% 0 auto; height: 100vh; background: rgba(37, 33, 29, .45); pointer-events: none; z-index: -1; }
+  [data-panel]::after { content: ''; position: absolute; inset: 100% 0 auto; height: 100vh; background: rgba(37, 33, 29, .45); z-index: -1; }
   [data-panel='search'] .search { display: flex; min-height: 62px; }
   [data-panel='menu'] .nav { display: grid; padding-bottom: 12px; font-size: 25px; gap: 2px; }
   .nav button { min-height: 52px; background: none; }
@@ -406,7 +411,9 @@ main { padding-bottom: clamp(48px, 5vw, 84px); }
   .hero { min-height: 600px; }
   .hero-text { top: 80px; right: var(--lado); width: auto; }
   .hero h1 { max-width: none; font-size: clamp(34px, 10.4vw, 62px); }
-  .hero-light { bottom: 14px; width: 210px; }
+  .hero-tools { bottom: 14px; }
+  .hero-light { width: 180px; gap: 8px; padding: 0 12px; }
+  .hero-place select { padding: 0 38px 0 15px; }
   .hero-bar { grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 12px var(--lado) max(12px, env(safe-area-inset-bottom)); }
   .hero-photos, .hero-sizes { margin-inline: calc(var(--lado) * -1); padding: 5px var(--lado); overflow-x: auto; scrollbar-width: none; }
   .hero-photos .thumb { flex-basis: 52px; height: 52px; }
@@ -415,6 +422,7 @@ main { padding-bottom: clamp(48px, 5vw, 84px); }
   .hero-buy { justify-self: stretch; justify-content: space-between; gap: 12px; }
   .hero-buy p { text-align: left; white-space: normal; }
   .hero-buy p span:first-child { display: none; }
+  .hero-buy p span { font-size: 14px; white-space: nowrap; }
   .hero-buy strong { font-size: 22px; }
   .hero-buy .btn { min-height: 52px; padding: 0 20px; }
   .facts { display: grid; }

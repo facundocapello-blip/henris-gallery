@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { LOGO_SRC } from '../data/catalog';
 
 export type SectionId = 'cuadros' | 'pared' | 'enmarcado' | 'local';
@@ -24,14 +24,40 @@ export const Header: React.FC<Props> = ({ query, cartCount, onQuery, onSubmitQue
   /** En el celular, la búsqueda y las secciones se abren de a una. */
   const [panel, setPanel] = useState<'search' | 'menu' | null>(null);
   const input = useRef<HTMLInputElement>(null);
+  const nav = useRef<HTMLElement>(null);
+  const menuButton = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (panel === 'menu') nav.current?.querySelector('button')?.focus();
+  }, [panel]);
   const toggle = (next: 'search' | 'menu') => setPanel(panel === next ? null : next);
 
   return (
-    <header className="top" data-panel={panel ?? undefined} onKeyDown={(e) => e.key === 'Escape' && setPanel(null)}>
-      <button type="button" className="logo" onClick={onHome} aria-label="Henris Gallery, inicio">
+    <header
+      className="top"
+      data-panel={panel ?? undefined}
+      onKeyDown={(e) => {
+        if (e.key !== 'Escape' || !panel) return;
+        if (panel === 'menu') menuButton.current?.focus();
+        setPanel(null);
+      }}
+      onBlur={(e) => {
+        // Si el teclado sale del encabezado, lo desplegado se cierra
+        if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) setPanel(null);
+      }}
+      onClick={(e) => e.target === e.currentTarget && setPanel(null)}
+    >
+      <button
+        type="button"
+        className="logo"
+        onClick={() => {
+          setPanel(null);
+          onHome();
+        }}
+        aria-label="Henris Gallery, inicio"
+      >
         <img src={LOGO_SRC} alt="Henris Gallery" />
       </button>
-      <nav className="nav" id="secciones" aria-label="Secciones">
+      <nav ref={nav} className="nav" id="secciones" aria-label="Secciones">
         {NAV.map((n) => (
           <button
             key={n.id}
@@ -93,6 +119,7 @@ export const Header: React.FC<Props> = ({ query, cartCount, onQuery, onSubmitQue
           </b>
         </button>
         <button
+          ref={menuButton}
           type="button"
           className="only-small"
           aria-label="Secciones"
