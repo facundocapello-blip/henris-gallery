@@ -4,21 +4,20 @@
 - Fecha: 2027-01-01 · Herramienta: Claude Code (Opus 5.6)
 - Carpeta oficial: `C:\Users\fcapello\work\proyectos\Henris`
 - Repositorio GitHub: https://github.com/facundocapello-blip/henris-gallery · Rama de trabajo: `main`
-- Commit base: `4ef46df` en `origin/main` (2027-01-01, con OK de Facundo). La carpeta oficial puede estar atrás: hacer `git pull --ff-only` en `main` antes de trabajar.
+- Commit base: `30f12c0` en `origin/main` (2027-01-01, con OK de Facundo).
 - Estable / rollback: tag `estable-20261229` (`f67428e`) en GitHub · respaldo portátil local `Henris-Gallery.html` (V2, `f7eacf9`) intacto
-- Publicado: https://facundocapello-blip.github.io/henris-gallery/ (rama `gh-pages`, `3912f19`, 2027-01-01) muestra la **tienda en Lino con la portada nueva y el simulador 3D**. Versión anterior: `b52f207`.
-- Cómo publicar: `npm run build` y subir a `gh-pages` solo lo que usa la tienda (`index.html`, `favicon.svg`, `assets/`, `fonts/archivo.woff2`, `images/cuadros/`, logo, `ambiente-*.webp`, `mesa-marcos.webp`, `pared-vacia-consola.webp`) más `.nojekyll`; `dist/` trae además imágenes viejas sin uso.
+- Publicado: https://facundocapello-blip.github.io/henris-gallery/ (rama `gh-pages`, `52b1e3a`, 2027-01-01) muestra la **tienda en Lino con la portada de cuatro ambientes y el simulador 3D**. Versión anterior: `3912f19`.
+- Cómo publicar: `npm run build` y subir a `gh-pages` solo lo que usa la tienda (`index.html`, `favicon.svg`, `assets/`, `fonts/archivo.woff2`, `images/cuadros/`, logo, `ambiente-*.webp`, `mesa-marcos.webp`, `pared-*.webp`) más `.nojekyll`; `dist/` trae además imágenes viejas sin uso.
 - Portada nueva: unida a `main` y publicada el 2027-01-01 con OK de Facundo.
   - Pared a pantalla completa (`Hero.tsx`): se elige foto, marco, medida y luz (mañana a noche) y se agrega al carrito. El cuadro va a escala; solo se ofrecen las medidas que entran en la pared.
   - Encabezado transparente sobre la pared, con menú y búsqueda desplegables en celular; temas en letra grande; grilla con cuadros de ancho doble; el cuadro viaja de la lista a la ficha (`src/lib/travel.ts`).
   - Pruebas en la página pública: 60 controles OK (uso, teclado y menú en 1440 y 390 px; encuadre de 320 a 2560 px), 99 archivos responden 200, consola limpia. El menú que a veces no llegaba a «El local»: el recorrido animado cargaba el simulador 3D al pasar y llegaba tarde o corrido; ahora salta directo (`App.tsx`). Con varias pruebas a la vez la portada se traba al cargar; en una PC lenta la ficha puede tardar en abrir. Sin probar en un teléfono real.
   - Video para Instagram sacado de la portada: `propuesta-ig/reels/reel-04-luz-portada.mp4` (1080×1920, 9 s, sin audio; fuera de Git). Sin publicar en Instagram.
   - Prompts para otras IA y mensaje para Mati: `docs/prompts-otras-ia.md`. Datos de producto: `PRODUCT.md`.
-- **Sin publicar ni subir (2027-01-01):** mejoras con lo que devolvieron otras IA, en commits locales de `main`.
+- **Mejoras con lo que devolvieron otras IA, publicadas el 2027-01-01 con OK de Facundo.** En la página pública: 102 archivos responden 200, consola limpia, compra desde la portada, menú y los cuatro ambientes OK en 1440 y 390 px. Sin probar en un teléfono real.
   - Codex marcó 6 errores en la portada; los 6 se reprodujeron en el navegador y están corregidos: la medida elegida cambiaba sola (y el precio) al achicar la ventana, el teclado salía del menú del celular, la portada se reiniciaba al volver de una ficha, el título pisaba el cuadro a 820 px, el encabezado tapaba «Probalo en tu pared» y el logo no cerraba el menú.
   - Portada con cuatro ambientes (recibidor, living, dormitorio, comedor): `public/images/pared-*.webp`, hechos con ChatGPT. El ancho en cm de cada pared es una estimación por el tamaño del mueble. Junto al precio se lee el marco y la medida elegidos.
   - Crítica de ChatGPT sin aplicar, falta que Facundo decida: temas en letra más chica con fotos más grandes, lista con menos aire y fotos más grandes, título más chico, y fotos reales del taller.
-  - Al publicar, sumar `images/pared-living.webp`, `pared-dormitorio.webp` y `pared-comedor.webp` a la lista de archivos.
 - Falta que Facundo y Mati miren la tienda publicada.
 - Sin commitear: `prueba-simulador/` (es del chat del simulador 3D, no tocar)
 - Decisiones de Facundo vigentes:
