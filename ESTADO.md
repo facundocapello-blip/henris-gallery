@@ -4,10 +4,10 @@
 - Fecha: 2027-01-01 · Herramienta: Claude Code (Opus 5.6)
 - Carpeta oficial: `C:\Users\fcapello\work\proyectos\Henris`
 - Repositorio GitHub: https://github.com/facundocapello-blip/henris-gallery · Rama de trabajo: `main`
-- Commit base: `30f12c0` en `origin/main` (2027-01-01, con OK de Facundo).
+- Commit base: `b0af615` en `origin/main` (2027-01-01, con OK de Facundo).
 - Estable / rollback: tag `estable-20261229` (`f67428e`) en GitHub · respaldo portátil local `Henris-Gallery.html` (V2, `f7eacf9`) intacto
-- Publicado: https://facundocapello-blip.github.io/henris-gallery/ (rama `gh-pages`, `52b1e3a`, 2027-01-01) muestra la **tienda en Lino con la portada de cuatro ambientes y el simulador 3D**. Versión anterior: `3912f19`.
-- Cómo publicar: `npm run build` y subir a `gh-pages` solo lo que usa la tienda (`index.html`, `favicon.svg`, `assets/`, `fonts/archivo.woff2`, `images/cuadros/`, logo, `ambiente-*.webp`, `mesa-marcos.webp`, `pared-*.webp`) más `.nojekyll`; `dist/` trae además imágenes viejas sin uso.
+- Publicado: https://facundocapello-blip.github.io/henris-gallery/ (rama `gh-pages`, `e9ac40b`, 2027-01-01) muestra la **tienda en Lino con la portada de cuatro ambientes y el simulador 3D**. Versión anterior: `52b1e3a`.
+- Cómo publicar: `npm run build` y subir a `gh-pages` solo lo que usa la tienda (`index.html`, `favicon.svg`, `assets/`, `fonts/archivo.woff2`, `images/cuadros/`, `images/marcos/`, logo, `ambiente-*.webp`, `mesa-marcos.webp`, `pared-*.webp`) más `.nojekyll`; `dist/` trae además imágenes viejas sin uso.
 - Portada nueva: unida a `main` y publicada el 2027-01-01 con OK de Facundo.
   - Pared a pantalla completa (`Hero.tsx`): se elige foto, marco, medida y luz (mañana a noche) y se agrega al carrito. El cuadro va a escala; solo se ofrecen las medidas que entran en la pared.
   - Encabezado transparente sobre la pared, con menú y búsqueda desplegables en celular; temas en letra grande; grilla con cuadros de ancho doble; el cuadro viaja de la lista a la ficha (`src/lib/travel.ts`).
@@ -17,7 +17,11 @@
 - **Mejoras con lo que devolvieron otras IA, publicadas el 2027-01-01 con OK de Facundo.** En la página pública: 102 archivos responden 200, consola limpia, compra desde la portada, menú y los cuatro ambientes OK en 1440 y 390 px. Sin probar en un teléfono real.
   - Codex marcó 6 errores en la portada; los 6 se reprodujeron en el navegador y están corregidos: la medida elegida cambiaba sola (y el precio) al achicar la ventana, el teclado salía del menú del celular, la portada se reiniciaba al volver de una ficha, el título pisaba el cuadro a 820 px, el encabezado tapaba «Probalo en tu pared» y el logo no cerraba el menú.
   - Portada con cuatro ambientes (recibidor, living, dormitorio, comedor): `public/images/pared-*.webp`, hechos con ChatGPT. El ancho en cm de cada pared es una estimación por el tamaño del mueble. Junto al precio se lee el marco y la medida elegidos.
-  - Crítica de ChatGPT: temas con fotos grandes y letra chica, y lista con cuadros más grandes y menos aire, **hechos en un commit local sin publicar: falta que Facundo los mire y dé el OK**. Probado en 1440 y 390 px (los 8 temas, agregar, ficha) y de 320 a 1920 px sin desborde. Sin decidir: título de portada más chico. Falta pedirle a Mati fotos reales del taller.
+  - Crítica de ChatGPT: temas con fotos grandes y letra chica, y lista con cuadros más grandes y menos aire, **publicados el 2027-01-01 con OK de Facundo**. Probado en 1440 y 390 px (los 8 temas, agregar, ficha) y de 320 a 1920 px sin desborde. Sin decidir: título de portada más chico. Falta pedirle a Mati fotos reales del taller.
+- **Marcos reales e igualado de luz, publicados el 2027-01-01 con OK de Facundo.**
+  - Los marcos salen de una foto de roble hecha con ChatGPT (`herramientas/roble.jpg`): `python herramientas/marcos.py herramientas/roble.jpg` arma `public/images/marcos/` (tabla para el 3D, marco con ingletes para `border-image`). Es una madera genérica: falta que Mati confirme o mande fotos de sus varillas.
+  - Simulador: «Igualar con la luz de mi foto» (`setTone` en `wall3d.ts`) mide color, brillo y negros de la foto y los aplica al cuadro; prendido de entrada, se puede apagar, entra en la descarga y nada sale del dispositivo. Sin 3D no está disponible. Probado con dos salas simuladas (fría y de noche), no con una foto de celular.
+  - Revisión unslop: detector en 0; WhatsApp flotante a la izquierda y oculto en el simulador, para no tapar «Agregar al carrito».
 - Falta que Facundo y Mati miren la tienda publicada.
 - Sin commitear: `prueba-simulador/` (es del chat del simulador 3D, no tocar)
 - Decisiones de Facundo vigentes:
