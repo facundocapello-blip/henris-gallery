@@ -18,6 +18,8 @@ import {
 import { Cover, Framed } from './Photo';
 
 const PAGE = 12;
+/** Lugares de ancho doble: con 12 cuadros cierran cuatro filas justas. */
+const WIDE = new Set([0, 5, 6, 11]);
 const THEME_COVER: Record<Theme, string> = {
   Mar: 'sunrise-in-greece',
   Ciudades: 'sport-park-welcome',
@@ -33,15 +35,16 @@ interface CardProps {
   product: Product;
   size: Size;
   frame: FrameId;
-  onOpen: (p: Product) => void;
+  onOpen: (p: Product, from?: Element | null) => void;
   onAdd: (p: Product) => void;
+  wide?: boolean;
 }
 
-export const ProductCard: React.FC<CardProps> = ({ product, size, frame, onOpen, onAdd }) => {
+export const ProductCard: React.FC<CardProps> = ({ product, size, frame, onOpen, onAdd, wide }) => {
   const price = priceOf(size, frame);
   return (
-    <article className="card">
-      <button type="button" className="tile" onClick={() => onOpen(product)} aria-label={`Ver ${product.title}`}>
+    <article className={wide ? 'card is-wide' : 'card'}>
+      <button type="button" className="tile" onClick={(e) => onOpen(product, e.currentTarget.querySelector('.framed'))} aria-label={`Ver ${product.title}`}>
         <Framed product={product} frame={frame} size={size} alt="" />
       </button>
       <h3>{product.title}</h3>
@@ -66,7 +69,7 @@ interface Props {
   onSize: (s: Size) => void;
   onFrame: (f: FrameId) => void;
   onClear: () => void;
-  onOpen: (p: Product) => void;
+  onOpen: (p: Product, from?: Element | null) => void;
   onAdd: (p: Product) => void;
 }
 
@@ -101,7 +104,12 @@ export const Catalog: React.FC<Props> = ({ theme, query, size, frame, onTheme, o
 
   return (
     <>
-      <section className="section" aria-labelledby="themes-title">
+      <ul className="facts">
+        <li>3 cuotas sin interés</li>
+        <li>15% menos en efectivo</li>
+        <li>Envíos a todo el país</li>
+      </ul>
+      <section className="section section-themes" aria-labelledby="themes-title">
         <h2 id="themes-title">¿Qué te gusta?</h2>
         <div className="themes">
           {THEMES.map((t) => (
@@ -144,8 +152,8 @@ export const Catalog: React.FC<Props> = ({ theme, query, size, frame, onTheme, o
         </div>
         {found.length ? (
           <div className="grid">
-            {found.slice(0, shown).map((p) => (
-              <ProductCard key={p.id} product={p} size={size} frame={frame} onOpen={onOpen} onAdd={onAdd} />
+            {found.slice(0, shown).map((p, i) => (
+              <ProductCard key={p.id} product={p} size={size} frame={frame} onOpen={onOpen} onAdd={onAdd} wide={!filtered && WIDE.has(i % PAGE)} />
             ))}
           </div>
         ) : (

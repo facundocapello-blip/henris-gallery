@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useRef, useState } from 'react';
 import { LOGO_SRC } from '../data/catalog';
 
 export type SectionId = 'cuadros' | 'pared' | 'enmarcado' | 'local';
@@ -20,22 +20,37 @@ interface Props {
   onOpenCart: () => void;
 }
 
-export const Header: React.FC<Props> = ({ query, cartCount, onQuery, onSubmitQuery, onHome, onSection, onOpenCart }) => (
-  <>
-    <div className="promo">
-      <span>3 cuotas sin interés</span>
-      <span>15% off en efectivo</span>
-      <span>Envíos a todo el país</span>
-    </div>
-    <header className="top">
+export const Header: React.FC<Props> = ({ query, cartCount, onQuery, onSubmitQuery, onHome, onSection, onOpenCart }) => {
+  /** En el celular, la búsqueda y las secciones se abren de a una. */
+  const [panel, setPanel] = useState<'search' | 'menu' | null>(null);
+  const input = useRef<HTMLInputElement>(null);
+  const toggle = (next: 'search' | 'menu') => setPanel(panel === next ? null : next);
+
+  return (
+    <header className="top" data-panel={panel ?? undefined} onKeyDown={(e) => e.key === 'Escape' && setPanel(null)}>
       <button type="button" className="logo" onClick={onHome} aria-label="Henris Gallery, inicio">
         <img src={LOGO_SRC} alt="Henris Gallery" />
       </button>
+      <nav className="nav" id="secciones" aria-label="Secciones">
+        {NAV.map((n) => (
+          <button
+            key={n.id}
+            type="button"
+            onClick={() => {
+              setPanel(null);
+              onSection(n.id);
+            }}
+          >
+            {n.label}
+          </button>
+        ))}
+      </nav>
       <form
         role="search"
         className="search"
         onSubmit={(e) => {
           e.preventDefault();
+          setPanel(null);
           onSubmitQuery();
         }}
       >
@@ -44,27 +59,52 @@ export const Header: React.FC<Props> = ({ query, cartCount, onQuery, onSubmitQue
           <path d="M16 16l5 5" />
         </svg>
         <input
+          ref={input}
           type="search"
           aria-label="Buscar cuadros"
-          placeholder="Buscar: mar, Maradona, autos"
+          placeholder="Mar, Maradona, autos"
           value={query}
           onChange={(e) => onQuery(e.target.value)}
         />
       </form>
-      <button type="button" className="cart-button" onClick={onOpenCart}>
-        <svg className="icon" viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M4 8h16l-1 13H5zM8 8a4 4 0 018 0" />
-        </svg>
-        <span>Carrito</span>
-        <b aria-label={`${cartCount} en el carrito`}>{cartCount}</b>
-      </button>
-    </header>
-    <nav className="nav" aria-label="Secciones">
-      {NAV.map((n) => (
-        <button key={n.id} type="button" onClick={() => onSection(n.id)}>
-          {n.label}
+      <div className="top-actions">
+        <button
+          type="button"
+          className="only-small"
+          aria-label="Buscar"
+          aria-expanded={panel === 'search'}
+          onClick={() => {
+            toggle('search');
+            requestAnimationFrame(() => input.current?.focus());
+          }}
+        >
+          <svg className="icon" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="11" cy="11" r="7" />
+            <path d="M16 16l5 5" />
+          </svg>
         </button>
-      ))}
-    </nav>
-  </>
-);
+        <button type="button" className="cart-button" onClick={onOpenCart}>
+          <svg className="icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 8h16l-1 13H5zM8 8a4 4 0 018 0" />
+          </svg>
+          <span>Carrito</span>
+          <b key={cartCount} aria-label={`${cartCount} en el carrito`}>
+            {cartCount}
+          </b>
+        </button>
+        <button
+          type="button"
+          className="only-small"
+          aria-label="Secciones"
+          aria-controls="secciones"
+          aria-expanded={panel === 'menu'}
+          onClick={() => toggle('menu')}
+        >
+          <svg className="icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d={panel === 'menu' ? 'M5 5l14 14M19 5L5 19' : 'M3 8h18M3 16h18'} />
+          </svg>
+        </button>
+      </div>
+    </header>
+  );
+};

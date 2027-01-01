@@ -22,6 +22,7 @@ import {
   priceOf,
 } from './data/catalog';
 import { trackEvent } from './lib/tracking';
+import { travel } from './lib/travel';
 
 const CART_KEY = 'henris_carrito_v3';
 
@@ -106,13 +107,17 @@ export const App: React.FC = () => {
   }, [target, product]);
 
   const open = useCallback(
-    (p: Product) => {
+    (p: Product, from?: Element | null, s = size, f = frame) => {
       if (!product) listScroll.current = scrollY;
-      history.pushState(null, '', pageUrl(p, null, size, frame));
-      setProduct(p);
-      setWallProduct(p);
-      scrollTo({ top: 0, behavior: 'instant' });
-      trackEvent('ViewContent', { content_ids: p.id, content_name: p.title, value: priceOf(size, frame), currency: 'ARS' });
+      travel(from, () => {
+        history.pushState(null, '', pageUrl(p, null, s, f));
+        setSize(s);
+        setFrame(f);
+        setProduct(p);
+        setWallProduct(p);
+        scrollTo({ top: 0, behavior: 'instant' });
+      });
+      trackEvent('ViewContent', { content_ids: p.id, content_name: p.title, value: priceOf(s, f), currency: 'ARS' });
     },
     [product, size, frame],
   );
@@ -127,15 +132,15 @@ export const App: React.FC = () => {
     setTarget(id);
   };
 
-  const add = (p: Product) => {
+  const add = (p: Product, s = size, f = frame) => {
     setCart((items) => {
-      const same = (i: CartItem) => i.id === p.id && i.size === size.id && i.frame === frame;
+      const same = (i: CartItem) => i.id === p.id && i.size === s.id && i.frame === f;
       return items.some(same)
         ? items.map((i) => (same(i) ? { ...i, qty: i.qty + 1 } : i))
-        : [...items, { id: p.id, size: size.id, frame, qty: 1 }];
+        : [...items, { id: p.id, size: s.id, frame: f, qty: 1 }];
     });
     setCartOpen(true);
-    trackEvent('AddToCart', { content_ids: p.id, content_name: p.title, value: priceOf(size, frame), currency: 'ARS' });
+    trackEvent('AddToCart', { content_ids: p.id, content_name: p.title, value: priceOf(s, f), currency: 'ARS' });
   };
 
   return (
@@ -177,7 +182,7 @@ export const App: React.FC = () => {
           />
         ) : (
           <>
-            {!query.trim() && <Hero onOpen={open} />}
+            {!query.trim() && <Hero onOpen={open} onAdd={add} />}
             <Catalog
               theme={theme}
               query={query}

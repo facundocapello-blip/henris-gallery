@@ -25,7 +25,7 @@ interface Props {
   onSize: (s: Size) => void;
   onFrame: (f: FrameId) => void;
   onBack: () => void;
-  onOpen: (p: Product) => void;
+  onOpen: (p: Product, from?: Element | null) => void;
   onAdd: (p: Product) => void;
   onTryOnWall: () => void;
 }
